@@ -14,8 +14,18 @@ export type MapTokens = {
   /** Retail parts, a shade darker so podiums read apart from towers. */
   proposalRetail: string;
   proposalGarden: string;
-  /** Classes without a style of their own yet. */
-  proposalBuilding: string;
+  proposalResidential: string;
+  proposalOffice: string;
+  proposalHotel: string;
+  proposalSchool: string;
+  proposalHealth: string;
+  proposalCommunity: string;
+  proposalRecreation: string;
+  proposalIndustrial: string;
+  proposalCivic: string;
+  proposalParking: string;
+  proposalStreet: string;
+  proposalTransit: string;
   accent: string;
   bg: string;
   support: string;
@@ -37,7 +47,18 @@ const cssVars: Record<keyof MapTokens, string> = {
   proposalPark: "--color-map-proposal-park",
   proposalRetail: "--color-map-proposal-retail",
   proposalGarden: "--color-map-proposal-garden",
-  proposalBuilding: "--color-map-proposal-building",
+  proposalResidential: "--color-map-proposal-residential",
+  proposalOffice: "--color-map-proposal-office",
+  proposalHotel: "--color-map-proposal-hotel",
+  proposalSchool: "--color-map-proposal-school",
+  proposalHealth: "--color-map-proposal-health",
+  proposalCommunity: "--color-map-proposal-community",
+  proposalRecreation: "--color-map-proposal-recreation",
+  proposalIndustrial: "--color-map-proposal-industrial",
+  proposalCivic: "--color-map-proposal-civic",
+  proposalParking: "--color-map-proposal-parking",
+  proposalStreet: "--color-map-proposal-street",
+  proposalTransit: "--color-map-proposal-transit",
   accent: "--color-accent",
   bg: "--color-bg",
   support: "--color-support",
@@ -50,4 +71,10 @@ export function readMapTokens(): MapTokens {
   return Object.fromEntries(
     Object.entries(cssVars).map(([key, name]) => [key, style.getPropertyValue(name).trim()]),
   ) as MapTokens;
+}
+
+/** A catalog render colour (a map token name) as CSS, for swatches in the UI. */
+export function tokenColor(name: string): string {
+  const cssVar = cssVars[name as keyof MapTokens];
+  return cssVar ? `var(${cssVar})` : "var(--color-accent)";
 }

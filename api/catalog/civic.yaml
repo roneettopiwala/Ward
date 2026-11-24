@@ -21,7 +21,7 @@ params:
 render:
   kind: extrusion
   height_param: height_m
-  color: proposalBuilding
+  color: proposalCivic
 impact_radius_m: 800
 storey_m: 5
 zone_classes:
@@ -51,6 +51,10 @@ subtypes:
     same_kind:
       label: Fire stations
       categories: [fire_station]
+    draw:
+      tools: [lot, rectangle, polygon, freehand]
+      min_area_m2: 300
+      max_area_m2: 10000
   police_station:
     label: Police station
     defaults:
@@ -58,6 +62,10 @@ subtypes:
     same_kind:
       label: Police stations
       categories: [police]
+    draw:
+      tools: [lot, rectangle, polygon, freehand]
+      min_area_m2: 300
+      max_area_m2: 20000
   transit_yard:
     label: Transit yard
     description: A bus or streetcar garage and yard.

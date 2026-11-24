@@ -11,7 +11,7 @@ draw:
 params: {}
 render:
   kind: point
-  color: accent
+  color: proposalTransit
 impact_radius_m: 800
 impact_metrics:
   - replaced

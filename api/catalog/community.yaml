@@ -21,7 +21,7 @@ params:
 render:
   kind: extrusion
   height_param: height_m
-  color: proposalBuilding
+  color: proposalCommunity
 impact_radius_m: 800
 storey_m: 4.5
 zone_classes:
@@ -75,3 +75,7 @@ subtypes:
     description: A child care centre.
     defaults:
       height_m: 6
+    draw:
+      tools: [lot, rectangle, polygon, freehand]
+      min_area_m2: 100
+      max_area_m2: 5000

@@ -21,7 +21,7 @@ params:
 render:
   kind: extrusion
   height_param: height_m
-  color: proposalBuilding
+  color: proposalHealth
 impact_radius_m: 800
 storey_m: 4
 zone_classes:
@@ -63,6 +63,10 @@ subtypes:
     same_kind:
       label: Hospitals
       categories: [hospital]
+    draw:
+      tools: [lot, rectangle, polygon, freehand]
+      min_area_m2: 5000
+      max_area_m2: 200000
   long_term_care:
     label: Long-term care home
     defaults:

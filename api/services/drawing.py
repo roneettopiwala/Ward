@@ -227,7 +227,7 @@ async def validate(
         errors.append("Keep it on land inside the City of Toronto.")
     if m.highways:
         errors.append(f"It can't go on {_highway_names(m.highways)}.")
-    errors += _size_errors(rules, area, length)
+    errors += _size_errors(rules, area, length, _label(type_name))
 
     overlaps: list[Overlap] = []
     parks: list[str] = []
@@ -331,20 +331,35 @@ def _rules(kind: GeometryKind, type_name: str | None) -> Draw | None:
     )
 
 
-def _size_errors(rules: Draw | None, area: float | None, length: float | None) -> list[str]:
+def _label(type_name: str | None) -> str | None:
+    """ "a stadium" for "recreation/stadium", to say what a shape is too small for."""
+    if not type_name:
+        return None
+    name, _, subtype = type_name.partition("/")
+    base = catalog().get(name)
+    if base is None:
+        return None
+    label = base.resolve(subtype or None).label.lower()
+    return f"{'an' if label[:1] in 'aeiou' else 'a'} {label}"
+
+
+def _size_errors(
+    rules: Draw | None, area: float | None, length: float | None, what: str | None = None
+) -> list[str]:
     if rules is None:
         return []
     errors = []
+    for_what = f" for {what}" if what else ""
     if area is not None:
         if rules.min_area_m2 and area < rules.min_area_m2:
-            errors.append(f"Too small: at least {_m2(rules.min_area_m2)}.")
+            errors.append(f"Too small{for_what}: at least {_m2(rules.min_area_m2)}.")
         if rules.max_area_m2 and area > rules.max_area_m2:
-            errors.append(f"Too big: at most {_m2(rules.max_area_m2)}.")
+            errors.append(f"Too big{for_what}: at most {_m2(rules.max_area_m2)}.")
     if length is not None:
         if rules.min_length_m and length < rules.min_length_m:
-            errors.append(f"Too short: at least {rules.min_length_m:,.0f} m.")
+            errors.append(f"Too short{for_what}: at least {rules.min_length_m:,.0f} m.")
         if rules.max_length_m and length > rules.max_length_m:
-            errors.append(f"Too long: at most {rules.max_length_m / 1000:,.1f} km.")
+            errors.append(f"Too long{for_what}: at most {rules.max_length_m / 1000:,.1f} km.")
     return errors
 
 

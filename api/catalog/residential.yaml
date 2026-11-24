@@ -29,7 +29,7 @@ params:
 render:
   kind: extrusion
   height_param: height_m
-  color: accent
+  color: proposalResidential
 impact_radius_m: 500
 storey_m: 3.2
 zone_classes:
