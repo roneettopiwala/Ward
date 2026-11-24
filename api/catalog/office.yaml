@@ -37,6 +37,7 @@ impact_metrics:
   - retail_nearby
   - population
   - floor_area
+  - jobs
 relevant_to:
   - workers
   - commuters

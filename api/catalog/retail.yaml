@@ -37,6 +37,8 @@ impact_metrics:
   - retail_nearby
   - population
   - floor_area
+  - jobs
+  - same_kind
 relevant_to:
   - residents
   - local_business
@@ -51,6 +53,9 @@ subtypes:
     label: Grocery store
     defaults:
       height_m: 6
+    same_kind:
+      label: Grocery stores
+      categories: [grocery, supermarket]
   shops:
     label: Shops
     description: Street-front stores.

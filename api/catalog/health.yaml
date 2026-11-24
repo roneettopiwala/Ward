@@ -36,6 +36,10 @@ impact_metrics:
   - transit
   - population
   - floor_area
+  - beds
+  - jobs
+  - age_groups
+  - same_kind
 relevant_to:
   - seniors
   - families
@@ -47,12 +51,18 @@ subtypes:
   clinic:
     label: Clinic
     description: A walk-in clinic, family health team or community health centre.
+    same_kind:
+      label: Clinics
+      categories: [clinic, doctors]
   hospital:
     label: Hospital
     description: A hospital or a new hospital wing.
     defaults:
       height_m: 40
     impact_radius_m: 1500
+    same_kind:
+      label: Hospitals
+      categories: [hospital]
   long_term_care:
     label: Long-term care home
     defaults:

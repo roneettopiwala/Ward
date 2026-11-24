@@ -27,6 +27,7 @@ impact_metrics:
   - transit
   - retail_nearby
   - population
+  - parking_spaces
 relevant_to:
   - drivers
   - residents
@@ -59,5 +60,6 @@ subtypes:
       - retail_nearby
       - population
       - floor_area
+      - parking_spaces
   surface_lot:
     label: Surface parking lot
