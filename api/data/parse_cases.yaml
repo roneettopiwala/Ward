@@ -55,11 +55,11 @@
 - prompt: a daycare
   expect: [community/daycare]
 - prompt: a homeless shelter
-  expect: [community/free]
+  expect: [community/shelter]
 - prompt: a grocery store
   expect: [retail/grocery_store]
 - prompt: a cat café
-  expect: [retail/free]
+  expect: [retail/free|retail/cafe]
 - prompt: an office tower with shops at the base
   expect: [retail/*, office/office_tower]
 - prompt: a condo with a daycare on the ground floor
@@ -73,7 +73,7 @@
   expect: [street/bike_lane]
 - prompt: a subway station
   shape: Point
-  expect: [transit/station]
+  expect: [transit/subway_station]
 - prompt: a bus lane on Queen
   shape: LineString
   expect: [street/bus_lane]
@@ -92,3 +92,24 @@
   expect: [open_space/plaza]
 - prompt: make it better
   clarify: true
+- prompt: a 9-storey apartment building
+  expect: [residential/mid_rise_apartments|residential/rental_apartments]
+- prompt: a café
+  expect: [retail/cafe]
+- prompt: a brewery with a taproom
+  expect: [industrial/brewery]
+- prompt: an art gallery
+  expect: [recreation/museum]
+- prompt: a movie theatre
+  expect: [recreation/cinema]
+- prompt: a seniors' centre
+  expect: [community/seniors_centre]
+- prompt: a dog park
+  expect: [open_space/dog_park]
+- prompt: a GO station
+  shape: Point
+  expect: [transit/go_station]
+- prompt: a self-storage building
+  expect: [industrial/self_storage]
+- prompt: a recycling depot
+  expect: [civic/waste_depot]

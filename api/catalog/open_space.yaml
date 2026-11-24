@@ -93,3 +93,36 @@ subtypes:
       - families
       - seniors
       - workers
+  playground:
+    label: Playground
+    description: A children's playground or splash pad.
+    draw:
+      tools: [lot, rectangle, polygon, freehand]
+      min_area_m2: 50
+      max_area_m2: 20000
+    relevant_to:
+      - parents
+      - families
+      - residents
+      - renters
+  dog_park:
+    label: Dog park
+    description: A fenced off-leash dog area.
+    draw:
+      tools: [lot, rectangle, polygon, freehand]
+      min_area_m2: 100
+      max_area_m2: 20000
+    relevant_to:
+      - dog_owners
+      - residents
+      - families
+      - seniors
+  sports_field:
+    label: Sports field
+    description: An outdoor sports field, court or track.
+    relevant_to:
+      - families
+      - parents
+      - students
+      - sports_fans
+      - residents

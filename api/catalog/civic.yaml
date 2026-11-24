@@ -77,3 +77,24 @@ subtypes:
       - transit_riders
       - trades_workers
       - drivers
+  ambulance_station:
+    label: Ambulance station
+    defaults:
+      height_m: 8
+  waste_depot:
+    label: Waste and recycling depot
+    description: A drop-off depot or waste transfer station.
+    relevant_to:
+      - homeowners
+      - residents
+      - drivers
+      - families
+      - seniors
+  substation:
+    label: Utility substation
+    description: An electrical substation, pumping station or similar utility building.
+    relevant_to:
+      - homeowners
+      - residents
+      - families
+      - seniors

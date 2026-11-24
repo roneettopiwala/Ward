@@ -78,3 +78,21 @@ subtypes:
       - families
       - residents
       - homeowners
+  dental_office:
+    label: Dental office
+    defaults:
+      height_m: 4
+    same_kind:
+      label: Dentists
+      categories: [dentist]
+  hospice:
+    label: Hospice
+    description: Residential end-of-life care.
+    defaults:
+      height_m: 8
+    relevant_to:
+      - seniors
+      - families
+      - health_workers
+      - residents
+      - homeowners

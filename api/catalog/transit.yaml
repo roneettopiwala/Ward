@@ -32,3 +32,11 @@ default_subtype: station
 subtypes:
   station:
     label: Transit station
+  subway_station:
+    label: Subway station
+  go_station:
+    label: GO station
+    description: A GO Transit regional rail station.
+  bus_hub:
+    label: Bus hub
+    description: A bus terminal or major stop where several routes meet.

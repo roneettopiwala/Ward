@@ -41,6 +41,7 @@ impact_metrics:
   - pupils
   - jobs
   - age_groups
+  - same_kind
 relevant_to:
   - parents
   - families
@@ -69,3 +70,21 @@ subtypes:
       - renters
       - residents
     draws_citywide: true
+  middle_school:
+    label: Middle school
+    description: Grades 6 to 8.
+  university_building:
+    label: University building
+    description: A university teaching, research or student building.
+    defaults:
+      height_m: 32
+    relevant_to:
+      - students
+      - education_workers
+      - transit_riders
+      - renters
+      - residents
+    draws_citywide: true
+    same_kind:
+      label: Colleges and universities
+      categories: [college, university]

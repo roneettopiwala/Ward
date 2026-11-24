@@ -58,6 +58,19 @@ kinds:
       retail/shops: {value: 21, source: toronto_fsw, note: small-format retail}
       retail/restaurant: {value: 21, source: toronto_fsw, note: small-format retail}
       retail/food_hall: {value: 21, source: toronto_fsw, note: small-format retail}
+      retail/cafe: {value: 21, source: toronto_fsw, note: small-format retail}
+      retail/bar: {value: 21, source: toronto_fsw, note: small-format retail}
+      retail/pharmacy: {value: 21, source: toronto_fsw, note: small-format retail}
+      retail/market:
+        value: 21
+        source: toronto_fsw
+        approximate: true
+        note: small-format retail median; markets aren't measured separately
+      office/studio:
+        value: 29
+        source: toronto_fsw
+        approximate: true
+        note: office median; studios and co-working aren't measured separately
       hotel:
         value: 210
         source: hotel_area
@@ -70,12 +83,16 @@ kinds:
       school/elementary_school: {value: 81, source: toronto_fsw}
       school/secondary_school: {value: 96, source: toronto_fsw}
       school/college_building: {value: 57, source: toronto_fsw}
+      school/middle_school: {value: 81, source: toronto_fsw, note: elementary schools}
+      school/university_building: {value: 57, source: toronto_fsw, note: university / college}
+      health/dental_office: {value: 21, source: toronto_fsw, note: office - health services}
       health/clinic: {value: 21, source: toronto_fsw, note: office - health services}
       health/hospital: {value: 39, source: toronto_fsw}
       community: {value: 40, source: toronto_fsw}
       community/community_centre: {value: 51, source: toronto_fsw}
       community/daycare: {value: 34, source: toronto_fsw}
       community/place_of_worship: {value: 195, source: toronto_fsw}
+      community/seniors_centre: {value: 51, source: toronto_fsw, note: community centres}
       recreation/recreation_centre: {value: 51, source: toronto_fsw, note: community centres}
       recreation/arena:
         value: 51
@@ -87,9 +104,30 @@ kinds:
         source: toronto_fsw
         approximate: true
         note: community centres median; pools aren't measured separately
+      recreation/gym:
+        value: 51
+        source: toronto_fsw
+        approximate: true
+        note: community centres median; gyms aren't measured separately
+      recreation/museum:
+        value: 52
+        source: toronto_fsw
+        approximate: true
+        note: other institutional uses; museums aren't measured separately
       industrial: {value: 85, source: toronto_fsw, note: industrial excluding storage}
       industrial/warehouse: {value: 88, source: toronto_fsw}
       industrial/factory: {value: 85, source: toronto_fsw, note: manufacturing}
+      industrial/brewery: {value: 85, source: toronto_fsw, note: manufacturing}
+      industrial/film_studio:
+        value: 85
+        source: toronto_fsw
+        approximate: true
+        note: manufacturing median; studios aren't measured separately
+      industrial/self_storage:
+        value: 519
+        source: toronto_fsw
+        approximate: true
+        note: storage median, from only 3 sites
       industrial/data_centre:
         value: 575
         source: uk_density
@@ -101,6 +139,17 @@ kinds:
         value: 15
         source: toronto_fsw
         note: transportation; yards have little indoor floor area per worker
+      civic/ambulance_station: {value: 34, source: toronto_fsw, note: emergency services}
+      civic/waste_depot:
+        value: 171
+        source: toronto_fsw
+        approximate: true
+        note: utilities median
+      civic/substation:
+        value: 171
+        source: toronto_fsw
+        approximate: true
+        note: utilities median; many substations have no staff on site
 
   pupils:
     label: Pupil places
@@ -109,6 +158,7 @@ kinds:
     rates:
       # The Ministry's benchmark area per pupil for funding new schools.
       school/elementary_school: {value: 9.7, source: ontario_schools}
+      school/middle_school: {value: 9.7, source: ontario_schools, note: the elementary benchmark (JK to 8)}
       school/secondary_school: {value: 12.07, source: ontario_schools}
 
   beds:
@@ -173,6 +223,11 @@ kinds:
         approximate: true
         note: 0.60 per 1,000 sq ft (warehousing, land use 150)
       industrial/factory:
+        value: 4.84
+        source: ite_trucks
+        approximate: true
+        note: 0.45 per 1,000 sq ft (manufacturing, land use 140)
+      industrial/brewery:
         value: 4.84
         source: ite_trucks
         approximate: true

@@ -37,6 +37,7 @@ impact_metrics:
   - floor_area
   - jobs
   - truck_trips
+  - same_kind
 relevant_to:
   - homeowners
   - residents
@@ -59,3 +60,34 @@ subtypes:
       tools: [lot, rectangle, polygon, freehand]
       min_area_m2: 2000
       max_area_m2: 200000
+  brewery:
+    label: Brewery or distillery
+    defaults:
+      height_m: 10
+    same_kind:
+      label: Breweries
+      categories: [brewery]
+    relevant_to:
+      - residents
+      - local_business
+      - homeowners
+      - drivers
+      - trades_workers
+  film_studio:
+    label: Film studio
+    description: Sound stages and production space.
+    defaults:
+      height_m: 18
+    relevant_to:
+      - arts_workers
+      - residents
+      - drivers
+      - trades_workers
+      - homeowners
+  self_storage:
+    label: Self-storage
+    defaults:
+      height_m: 15
+    same_kind:
+      label: Self-storage sites
+      categories: [storage_rental]
