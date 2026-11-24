@@ -21,7 +21,7 @@ params:
 render:
   kind: extrusion
   height_param: height_m
-  color: proposalBuilding
+  color: proposalIndustrial
 impact_radius_m: 800
 storey_m: 12
 zone_classes:
@@ -55,3 +55,7 @@ subtypes:
     label: Data centre
     defaults:
       height_m: 20
+    draw:
+      tools: [lot, rectangle, polygon, freehand]
+      min_area_m2: 2000
+      max_area_m2: 200000

@@ -36,8 +36,18 @@
   --color-map-proposal-park: #4e6b2a;
   --color-map-proposal-retail: #8fae2c;
   --color-map-proposal-garden: #7a9a3a;
-  /* Classes without their own style yet (Phase 8 step 4 gives each one). */
-  --color-map-proposal-building: #b9c2cf;
+  --color-map-proposal-residential: #d6fe39;
+  --color-map-proposal-office: #6cb6ff;
+  --color-map-proposal-hotel: #b39ddb;
+  --color-map-proposal-school: #f5c542;
+  --color-map-proposal-health: #ff8a80;
+  --color-map-proposal-community: #f48fb1;
+  --color-map-proposal-recreation: #4dd0b5;
+  --color-map-proposal-industrial: #b08968;
+  --color-map-proposal-civic: #8c9eff;
+  --color-map-proposal-parking: #7d8794;
+  --color-map-proposal-street: #e8eaee;
+  --color-map-proposal-transit: #80deea;
 
   --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;

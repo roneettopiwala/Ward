@@ -11,7 +11,7 @@ draw:
 params: {}
 render:
   kind: flat
-  color: proposalBuilding
+  color: proposalParking
 impact_radius_m: 500
 storey_m: 3
 zone_classes:
@@ -50,7 +50,7 @@ subtypes:
     render:
       kind: extrusion
       height_param: height_m
-      color: proposalBuilding
+      color: proposalParking
     impact_metrics:
       - replaced
       - site

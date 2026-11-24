@@ -14,7 +14,7 @@ draw:
 params: {}
 render:
   kind: line
-  color: accent
+  color: proposalStreet
 impact_radius_m: 400
 impact_metrics:
   - site

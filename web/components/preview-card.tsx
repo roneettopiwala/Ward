@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Plus, X } from "lucide-react";
+import { ArrowRight, ChevronDown, Plus, X } from "lucide-react";
 import { useState } from "react";
 
 import { analyzeProposal } from "@/lib/analysis";
@@ -9,6 +9,7 @@ import { useMapStore } from "@/lib/store";
 import type { CatalogParam, CatalogType, Part } from "@/lib/types";
 
 import { PROMPT_INPUT_ID } from "./prompt-bar";
+import TypePicker, { Swatch } from "./type-picker";
 
 const number = new Intl.NumberFormat("en-CA", { maximumFractionDigits: 0 });
 
@@ -79,43 +80,42 @@ function ParamSlider({
   );
 }
 
-function PartChip({ parts, index, catalog }: { parts: Part[]; index: number; catalog: CatalogType[] }) {
-  const setPartType = useMapStore((s) => s.setPartType);
+function PartChip({
+  parts,
+  index,
+  catalog,
+  open,
+  onToggle,
+}: {
+  parts: Part[];
+  index: number;
+  catalog: CatalogType[];
+  open: boolean;
+  onToggle: () => void;
+}) {
   const removePart = useMapStore((s) => s.removePart);
-  const part = parts[index];
   const types = catalogMap(catalog);
-  const current = typeOf(part, types);
-  const key = (type: string, subtype: string | null | undefined) => `${type}/${subtype ?? ""}`;
-  // A free-text subtype ("cat café") isn't in the catalog; keep it as its own option.
-  const listed = types.has(key(part.type, part.subtype));
-  const value = listed ? key(part.type, part.subtype) : key(part.type, current?.subtype);
+  const part = parts[index];
+  const t = typeOf(part, types);
+  const label = partLabel(parts, index, types);
   return (
     <li className="flex items-center gap-1 rounded-control border border-border-strong bg-surface-raised pl-2">
-      <select
-        aria-label={`Type of part ${index + 1}`}
-        value={listed ? value : "free"}
-        onChange={(e) => {
-          const [type, subtype] = e.target.value.split("/");
-          setPartType(index, type, subtype || null);
-        }}
-        className="h-8 bg-transparent text-sm focus:outline-none"
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-label={`Change type of ${label}`}
+        onClick={onToggle}
+        className="flex h-8 items-center gap-2 text-sm"
       >
-        {!listed && (
-          <option value="free" className="bg-surface">
-            {partLabel(parts, index, types)}
-          </option>
-        )}
-        {catalog.map((t) => (
-          <option key={key(t.type, t.subtype)} value={key(t.type, t.subtype)} className="bg-surface">
-            {key(t.type, t.subtype) === value && listed ? partLabel(parts, index, types) : t.label}
-          </option>
-        ))}
-      </select>
+        {t && <Swatch color={t.render.color} />}
+        {label}
+        <ChevronDown className="size-3.5 text-fg-subtle" />
+      </button>
       {part.tags.length > 0 && <span className="text-xs text-fg-muted">· {part.tags.join(", ")}</span>}
       {parts.length > 1 ? (
         <button
           type="button"
-          aria-label={`Remove ${partLabel(parts, index, types)}`}
+          aria-label={`Remove ${label}`}
           onClick={() => removePart(index)}
           className="p-1.5 text-fg-subtle hover:text-fg"
         >
@@ -137,9 +137,11 @@ export default function PreviewCard() {
   const setDraft = useMapStore((s) => s.setDraft);
   const setPartParam = useMapStore((s) => s.setPartParam);
   const addPart = useMapStore((s) => s.addPart);
+  const setPartType = useMapStore((s) => s.setPartType);
   const commitDraft = useMapStore((s) => s.commitDraft);
   const setPromptText = useMapStore((s) => s.setPromptText);
-  const [adding, setAdding] = useState(false);
+  // Which picker is open: a part's (its index) or "add" for a new part.
+  const [picking, setPicking] = useState<number | "add" | null>(null);
 
   if (!draft || !feature) return null;
   const types = catalogMap(catalog);
@@ -199,36 +201,47 @@ export default function PreviewCard() {
         <Label>Interpreted as · {stackLabel(draft.parts, types)}</Label>
         <ul className="mt-2 flex flex-wrap items-center gap-2" aria-label="Parts, bottom to top">
           {draft.parts.map((_, i) => (
-            <PartChip key={i} parts={draft.parts} index={i} catalog={fitting} />
+            <PartChip
+              key={i}
+              parts={draft.parts}
+              index={i}
+              catalog={fitting}
+              open={picking === i}
+              onToggle={() => setPicking(picking === i ? null : i)}
+            />
           ))}
           <li hidden={single}>
             <button
               type="button"
-              aria-expanded={adding}
+              aria-expanded={picking === "add"}
               aria-label="Add a part"
-              onClick={() => setAdding((a) => !a)}
+              onClick={() => setPicking(picking === "add" ? null : "add")}
               className="flex size-8 items-center justify-center rounded-control border border-dashed border-border-strong text-fg-muted hover:text-fg"
             >
               <Plus className="size-3.5" />
             </button>
           </li>
         </ul>
-        {adding && !single && (
-          <div className="mt-2 flex flex-wrap gap-2">
-            {fitting.map((t) => (
-              <button
-                key={`${t.type}/${t.subtype}`}
-                type="button"
-                onClick={() => {
-                  addPart(t.type, t.subtype);
-                  setAdding(false);
-                }}
-                className="h-8 rounded-control border border-border px-3 text-xs text-fg-muted hover:text-fg"
-              >
-                + {t.render.kind === "flat" && draft.parts.length > 0 ? `Rooftop ${t.label.toLowerCase()}` : t.label}
-              </button>
-            ))}
-          </div>
+        {picking !== null && (picking === "add" || picking < draft.parts.length) && (
+          <TypePicker
+            key={String(picking)}
+            options={fitting}
+            label={picking === "add" ? "Add a part" : `Type of ${partLabel(draft.parts, picking, types)}`}
+            current={
+              picking === "add"
+                ? undefined
+                : (() => {
+                    const t = typeOf(draft.parts[picking], types);
+                    return t ? `${t.type}/${t.subtype}` : undefined;
+                  })()
+            }
+            onPick={(t) => {
+              if (picking === "add") addPart(t.type, t.subtype);
+              else setPartType(picking, t.type, t.subtype);
+              setPicking(null);
+            }}
+            onClose={() => setPicking(null)}
+          />
         )}
 
         <div className="mt-5" hidden={!hasParams}>

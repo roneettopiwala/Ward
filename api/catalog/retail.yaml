@@ -49,6 +49,10 @@ subtypes:
   mall:
     label: Mall
     description: An enclosed shopping centre.
+    draw:
+      tools: [lot, rectangle, polygon, freehand]
+      min_area_m2: 2000
+      max_area_m2: 200000
   grocery_store:
     label: Grocery store
     defaults:
@@ -69,3 +73,7 @@ subtypes:
     label: Restaurant
     defaults:
       height_m: 6
+    draw:
+      tools: [lot, rectangle, polygon, freehand]
+      min_area_m2: 50
+      max_area_m2: 3000

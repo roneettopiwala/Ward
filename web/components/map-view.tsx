@@ -35,6 +35,7 @@ import { DrawController } from "@/lib/draw";
 
 import DrawPanel, { DrawHints } from "./draw-panel";
 import MapControls from "./map-controls";
+import ProposalLegend from "./proposal-legend";
 import PersonaPins from "./persona-pins";
 import PreviewCard from "./preview-card";
 import PromptBar from "./prompt-bar";
@@ -225,6 +226,7 @@ export default function MapView() {
         <>
           <SelectionCard map={map} />
           <MapControls map={map} />
+          <ProposalLegend />
           <PersonaPins map={map} />
           <ResultsPanel />
           <PreviewCard />

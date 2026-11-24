@@ -21,7 +21,7 @@ params:
 render:
   kind: extrusion
   height_param: height_m
-  color: proposalBuilding
+  color: proposalRecreation
 impact_radius_m: 800
 storey_m: 6
 zone_classes:
@@ -72,6 +72,10 @@ subtypes:
         max: 25000
         step: 100
         main: true
+    draw:
+      tools: [lot, rectangle, polygon, freehand]
+      min_area_m2: 3000
+      max_area_m2: 100000
   stadium:
     label: Stadium
     description: An outdoor or covered stadium for sport or concerts.
@@ -90,6 +94,10 @@ subtypes:
         max: 60000
         step: 1000
         main: true
+    draw:
+      tools: [lot, rectangle, polygon, freehand]
+      min_area_m2: 15000
+      max_area_m2: 300000
   pool:
     label: Pool
     description: An indoor or outdoor public pool.

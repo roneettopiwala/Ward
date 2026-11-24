@@ -20,7 +20,7 @@ params:
 render:
   kind: extrusion
   height_param: height_m
-  color: proposalBuilding
+  color: proposalHotel
 impact_radius_m: 500
 storey_m: 3.2
 same_kind:
