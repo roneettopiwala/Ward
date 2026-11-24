@@ -84,6 +84,7 @@ class Subtype(BaseModel):
     green_space: bool | None = None
     impact_radius_m: float | None = None
     same_kind: SameKind | None = None
+    draws_citywide: bool | None = None
 
 
 FREE_SUBTYPE_CHARS = 40
@@ -107,6 +108,9 @@ class TypeDef(BaseModel):
     draw: Draw
     green_space: bool = False
     """Counts as public green space (parks, community gardens) when it covers a site."""
+    draws_citywide: bool = False
+    """Draws people from across the city (a stadium, a hospital): some reactions come
+    from relevant personas elsewhere, not only from the neighbourhoods nearby."""
     same_kind: SameKind | None = None
     """Existing places like this one, counted nearby (the `same_kind` metric)."""
     zone_classes: list[str] = []
@@ -135,7 +139,7 @@ class TypeDef(BaseModel):
             if name in out.params:
                 out.params[name] = out.params[name].model_copy(update={"default": value})
         for field in ("render", "draw", "impact_metrics", "relevant_to", "green_space",
-                      "impact_radius_m", "same_kind"):  # fmt: skip
+                      "impact_radius_m", "same_kind", "draws_citywide"):  # fmt: skip
             if (value := getattr(sub, field)) is not None:
                 setattr(out, field, value)
         if subtype and subtype not in self.subtypes:
@@ -268,6 +272,10 @@ class Stack(BaseModel):
     @property
     def impact_metrics(self) -> list[str]:
         return list(dict.fromkeys(m for _, t in self.parts for m in t.impact_metrics))
+
+    @property
+    def draws_citywide(self) -> bool:
+        return any(t.draws_citywide for _, t in self.parts)
 
     @property
     def relevant_to(self) -> list[str]:

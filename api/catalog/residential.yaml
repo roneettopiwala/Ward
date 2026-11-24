@@ -68,6 +68,11 @@ subtypes:
   affordable_housing:
     label: Affordable housing
     description: Homes rented or sold below market.
+    relevant_to:
+      - renters
+      - residents
+      - families
+      - homeowners
   townhouses:
     label: Townhouses
     description: Two- to four-storey attached houses.
@@ -76,5 +81,15 @@ subtypes:
       units: 20
   student_residence:
     label: Student residence
+    relevant_to:
+      - students
+      - renters
+      - residents
+      - homeowners
   seniors_residence:
     label: Seniors' residence
+    relevant_to:
+      - seniors
+      - residents
+      - homeowners
+      - families

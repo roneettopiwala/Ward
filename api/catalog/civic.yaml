@@ -41,8 +41,8 @@ impact_metrics:
 relevant_to:
   - residents
   - homeowners
-  - drivers
   - seniors
+  - drivers
   - families
 default_subtype: fire_station
 subtypes:
@@ -71,3 +71,9 @@ subtypes:
     description: A bus or streetcar garage and yard.
     defaults:
       height_m: 12
+    relevant_to:
+      - residents
+      - homeowners
+      - transit_riders
+      - trades_workers
+      - drivers

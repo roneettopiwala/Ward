@@ -39,7 +39,7 @@ impact_metrics:
   - floor_area
   - jobs
 relevant_to:
-  - workers
+  - office_workers
   - commuters
   - transit_riders
   - local_business

@@ -42,10 +42,11 @@ impact_metrics:
   - jobs
   - age_groups
 relevant_to:
+  - parents
   - families
+  - education_workers
   - residents
-  - homeowners
-  - renters
+  - drivers
 default_subtype: elementary_school
 subtypes:
   elementary_school:
@@ -61,3 +62,10 @@ subtypes:
     description: A college or university building.
     defaults:
       height_m: 24
+    relevant_to:
+      - students
+      - education_workers
+      - transit_riders
+      - renters
+      - residents
+    draws_citywide: true
