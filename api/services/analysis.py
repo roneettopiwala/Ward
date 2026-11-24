@@ -13,6 +13,7 @@ import json
 import logging
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
+from functools import lru_cache
 from typing import Any, Literal
 
 from pydantic import BaseModel
@@ -20,9 +21,10 @@ from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from services import areas, context, impact, llm, personas, proposals, reactions, retrieval
-from services.catalog import Stack
-from services.facts import FactSheet, ProposalInput, build_fact_sheet
+from services.catalog import CATALOG_DIR, Stack
+from services.facts import FACTS_VERSION, FactSheet, ProposalInput, build_fact_sheet
 from services.pros_cons import ProsConsResult, generate
+from services.rates import DATA as RATES_DATA
 from settings import get_settings
 
 log = logging.getLogger(__name__)
@@ -60,6 +62,17 @@ class PersonaError(Exception):
     pass
 
 
+@lru_cache
+def _data_version() -> str:
+    """Changes whenever the catalog, the rates or the fact code change, so cached
+    analyses built on older facts aren't served."""
+    files = sorted(CATALOG_DIR.glob("*.yaml")) + [RATES_DATA]
+    digest = hashlib.sha256(str(FACTS_VERSION).encode())
+    for path in files:
+        digest.update(path.name.encode() + path.read_bytes())
+    return digest.hexdigest()[:16]
+
+
 def cache_key(proposal: ProposalInput) -> str:
     geometry = hashlib.sha256(json.dumps(proposal.geometry, sort_keys=True).encode()).hexdigest()
     key = json.dumps(
@@ -68,6 +81,7 @@ def cache_key(proposal: ProposalInput) -> str:
             "replaces": sorted(proposal.replaces),
             "geometry": geometry,
             "model": get_settings().llm_model,
+            "data": _data_version(),
         },
         sort_keys=True,
     )

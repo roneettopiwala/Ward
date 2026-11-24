@@ -23,6 +23,9 @@ render:
   color: proposalBuilding
 impact_radius_m: 500
 storey_m: 3.2
+same_kind:
+  label: Hotels
+  categories: [hotel]
 zone_classes:
   - commercial residential
   - commercial residential employment
@@ -35,6 +38,9 @@ impact_metrics:
   - retail_nearby
   - population
   - floor_area
+  - rooms
+  - jobs
+  - same_kind
 relevant_to:
   - residents
   - local_business

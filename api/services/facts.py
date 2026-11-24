@@ -14,7 +14,8 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from services import areas
-from services.catalog import Part, Stack
+from services.catalog import Part, Stack, TypeDef
+from services.rates import Rate, rates
 
 NEIGHBOUR_RADIUS_M = 250
 SUBWAY_SEARCH_M = 1500
@@ -547,6 +548,8 @@ async def population(ctx: Context) -> None:
                sum(people * pct_transit) / NULLIF(sum(people), 0) AS transit,
                sum(people * median_age) / NULLIF(sum(people), 0) AS age,
                sum(people * avg_household) / NULLIF(sum(people), 0) AS household,
+               sum(people * (age_dist->>'0-14')::float) AS children,
+               sum(people * (age_dist->>'65+')::float) AS seniors,
                (SELECT ST_Area(ST_Intersection(site.ring, ST_Union(n.geom))::geography)
                        / ST_Area(site.ring::geography)
                 FROM neighbourhoods n, site
@@ -560,6 +563,8 @@ async def population(ctx: Context) -> None:
     within = f"within {ctx.radius:g} m"
     ctx.values["population"] = r.people
     ctx.values["household"] = r.household
+    ctx.values["children"] = r.children
+    ctx.values["seniors"] = r.seniors
     ctx.add(
         "population.residents",
         f"Residents {within}",
@@ -945,6 +950,110 @@ async def garden(ctx: Context) -> None:
         )
 
 
+FACTS_VERSION = 2
+"""Bump when a metric's code changes what it computes; cached analyses then rebuild."""
+
+ESTIMATES = ["jobs", "pupils", "beds", "rooms", "childcare_spaces", "parking_spaces", "truck_trips"]
+"""Estimate metrics, one per kind in api/data/rates.yaml."""
+
+
+def _part_floor_area(ctx: Context, part: Part, t: TypeDef) -> float | None:
+    """A part's gross floor area: site area × its storeys, or the site for a flat use alone
+    (a surface parking lot). None for a rooftop park or a line or point."""
+    site_area = ctx.values.get("site_area")
+    if not site_area:
+        return None
+    height = ctx.stack.part_height(part, t)
+    if t.render.kind == "extrusion" and height and t.storey_m:
+        return site_area * max(1, round(height / t.storey_m))
+    if t.render.kind == "flat" and not ctx.stack.mixed:
+        return site_area
+    return None
+
+
+def _round_count(n: float) -> float:
+    return round(n, -1) if n >= 200 else float(round(n))
+
+
+def _estimate(kind: str) -> Callable[[Context], Awaitable[None]]:
+    """A metric estimating `kind` (jobs, pupils...) from each part's floor area and its
+    cited rate in api/data/rates.yaml. Parts without a rate add nothing."""
+
+    async def metric(ctx: Context) -> None:
+        table = rates()
+        k = table.kinds[kind]
+        found = []
+        for part, t in ctx.stack.parts:
+            rate = table.find(kind, t)
+            area = _part_floor_area(ctx, part, t)
+            if rate and area:
+                found.append((t, rate, table.estimate(kind, rate, area)))
+        if not found:
+            return
+        total = _round_count(sum(n for _, _, n in found))
+        rough = any(r.approximate for _, r, _ in found)
+
+        def rule(r: Rate) -> str:
+            return f"{r.value:g} {k.rate_unit}"
+
+        if len(found) == 1:
+            how = f"floor area ÷ {rule(found[0][1])}"
+            if k.per_1000_m2:
+                how = f"{rule(found[0][1])} of floor area"
+        else:
+            how = "; ".join(f"{t.label.lower()}: {rule(r)}" for t, r, _ in found)
+        sources = dict.fromkeys(table.sources[r.source].name for _, r, _ in found)
+        ctx.values[kind] = total
+        ctx.add(
+            f"estimate.{kind}",
+            f"{k.label}{', rough' if rough else ''} ({how})",
+            total,
+            f"{SOURCE_PROPOSAL} + {' + '.join(sources)}",
+            k.unit,
+        )
+
+    return metric
+
+
+async def event_crowd(ctx: Context) -> None:
+    """Seats in a venue, and an event-day crowd against the people who live nearby."""
+    seats = sum(p.params.get("capacity", 0) for p, _ in ctx.stack.parts)
+    if not seats:
+        return
+    ctx.add("venue.capacity", "Seats", seats, SOURCE_PROPOSAL, "seats")
+    people = ctx.values.get("population")
+    if people:
+        ctx.add(
+            "venue.crowd_vs_residents",
+            f"A full house compared with residents within {ctx.radius:g} m",
+            seats / people,
+            f"{SOURCE_PROPOSAL} + {SOURCE_CENSUS}",
+            display=(
+                f"{seats / people:.1f}× the residents"
+                if seats >= people
+                else f"{seats / people * 100:.0f}% of the residents"
+            ),
+        )
+
+
+async def age_groups(ctx: Context) -> None:
+    within = f"within {ctx.radius:g} m"
+    for key, label in (("children", "Children aged 0 to 14"), ("seniors", "Seniors aged 65+")):
+        n = ctx.values.get(key)
+        if n is not None:
+            ctx.add(f"population.{key}", f"{label} {within}", round(n, -1), SOURCE_CENSUS, "people")
+
+
+async def same_kind(ctx: Context) -> None:
+    """Existing places like the one proposed (other libraries, fire stations...)."""
+    seen: set[str] = set()
+    for _, t in ctx.stack.parts:
+        if t.same_kind and t.same_kind.label not in seen:
+            seen.add(t.same_kind.label)
+            key = "same_kind." + "_".join(t.same_kind.categories)
+            await _nearby(ctx, key, t.same_kind.label, t.same_kind.categories)
+
+
 METRICS: dict[str, Callable[[Context], Awaitable[None]]] = {
     "replaced": replaced,
     "site": site,
@@ -964,6 +1073,10 @@ METRICS: dict[str, Callable[[Context], Awaitable[None]]] = {
     "bike_commuters": bike_commuters,
     "station_access": station_access,
     "garden": garden,
+    "age_groups": age_groups,
+    "same_kind": same_kind,
+    "event_crowd": event_crowd,
+    **{kind: _estimate(kind) for kind in ESTIMATES},
 }
 
 
@@ -987,6 +1100,11 @@ async def build_fact_sheet(conn: AsyncConnection, proposal: ProposalInput) -> Fa
     # Green space per resident builds on parks and population.
     if "green_space_per_resident" in wanted:
         wanted |= {"parks", "population"}
+    # Estimates need the site area; age groups and crowds need the population.
+    if wanted & set(ESTIMATES):
+        wanted.add("site")
+    if wanted & {"age_groups", "event_crowd"}:
+        wanted.add("population")
     # Every part's metrics, in the one order dependencies need (METRICS order).
     needed = [name for name in METRICS if name in wanted]
     for name in needed:

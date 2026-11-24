@@ -1,0 +1,179 @@
+# Planning rates the fact sheet uses to estimate what a building holds or
+# generates: jobs, pupils, beds, rooms, child care spaces, parking spaces and
+# truck trips. Every rate cites its source. `approximate: true` marks rates that
+# are derived, taken from outside Ontario, or from a single example; the fact
+# label then says "rough".
+#
+# Keys are a class ("office") or class/subtype ("retail/grocery_store"). A
+# subtype uses its own rate, else its class's; a subtype the catalog doesn't
+# list ("cat café") uses its class's. No entry means no estimate.
+#
+# Run `cd api && .venv/bin/python -m scripts.check_rates` after editing.
+
+sources:
+  toronto_fsw:
+    name: "City of Toronto, Floor Space per Worker Ratios (2024)"
+    url: https://www.toronto.ca/wp-content/uploads/2024/02/8b6d-CityPlanning-Floor-Space-Per-Worker-Ratios.pdf
+  ontario_schools:
+    name: "Ontario Education Capital Policies and Programs Manual (May 2026)"
+    url: https://www.ontario.ca/files/2026-05/edu-education-capital-policies-and-programs-manual-en-2026-05-11.pdf
+  ontario_ltc:
+    name: "Ontario 2025 Long-Term Care Home Capital Funding Policy"
+    url: https://www.ontario.ca/page/2025-long-term-care-home-capital-funding-policy
+  hospital_bgsf:
+    name: "Healthcare Design, hospital area per bed benchmarks (US)"
+    url: https://healthcaredesignmagazine.com/?p=32421
+  hotel_area:
+    name: "Rutes, Penner and Adams, hotel guestroom floor planning (Cornell Quarterly)"
+    url: https://go.gale.com/ps/i.do?id=GALE%7CA81111805&it=r&p=AONE&sid=AONE&u=googlescholar&v=2.1
+  uk_density:
+    name: "Homes & Communities Agency, Employment Density Guide (UK, 2015)"
+    url: https://www2.richmond.gov.uk/docs/arlington/CDH16_NE48_employment_density_guide_3rd_edition.pdf
+  toronto_childcare:
+    name: "City of Toronto, Wallace Emerson child care centre (62 spaces, 744 m²)"
+    url: https://www.toronto.ca/wp-content/uploads/2026/10/97c1-tcs-ccc-eoi-wallace-emerson-description.pdf
+  toronto_parking:
+    name: "Toronto Zoning By-law 569-2013, s. 200.5 (parking space and aisle sizes)"
+    url: https://www.toronto.ca/zoning/bylaw_amendments/ZBL_NewProvision_Chapter200_5.htm
+  ite_trucks:
+    name: "ITE Trip Generation Manual, 11th ed., truck appendix (US), as reported by the Village of Sugar Grove (2022)"
+    url: "https://www.egovlink.com/public_documents300/sugargrove/published_documents/Agenda%20Documents/2022/20220816/11c%20Discussion%20-%20Industrial%20Traffic%20Typology.pdf"
+
+kinds:
+  # Median gross floor area per worker, observed in Toronto (Development
+  # Pipeline floor area against Toronto Employment Survey jobs).
+  jobs:
+    label: Estimated jobs
+    unit: jobs
+    rate_unit: m² per job
+    rates:
+      office: {value: 29, source: toronto_fsw}
+      office/lab:
+        value: 29
+        source: toronto_fsw
+        approximate: true
+        note: labs aren't measured separately; the office median is used
+      retail: {value: 28, source: toronto_fsw}
+      retail/grocery_store: {value: 50, source: toronto_fsw, note: large-format retail}
+      retail/shops: {value: 21, source: toronto_fsw, note: small-format retail}
+      retail/restaurant: {value: 21, source: toronto_fsw, note: small-format retail}
+      retail/food_hall: {value: 21, source: toronto_fsw, note: small-format retail}
+      hotel:
+        value: 210
+        source: hotel_area
+        approximate: true
+        note: >-
+          about 70 m² of floor area per room (guestroom floors of 44 to 54 m² per
+          room at 70% or more of the building) and 1 job per 3 rooms (mid-scale
+          hotels, UK Employment Density Guide)
+      school: {value: 82, source: toronto_fsw}
+      school/elementary_school: {value: 81, source: toronto_fsw}
+      school/secondary_school: {value: 96, source: toronto_fsw}
+      school/college_building: {value: 57, source: toronto_fsw}
+      health/clinic: {value: 21, source: toronto_fsw, note: office - health services}
+      health/hospital: {value: 39, source: toronto_fsw}
+      community: {value: 40, source: toronto_fsw}
+      community/community_centre: {value: 51, source: toronto_fsw}
+      community/daycare: {value: 34, source: toronto_fsw}
+      community/place_of_worship: {value: 195, source: toronto_fsw}
+      recreation/recreation_centre: {value: 51, source: toronto_fsw, note: community centres}
+      recreation/arena:
+        value: 51
+        source: toronto_fsw
+        approximate: true
+        note: community centres median; arenas aren't measured separately
+      recreation/pool:
+        value: 51
+        source: toronto_fsw
+        approximate: true
+        note: community centres median; pools aren't measured separately
+      industrial: {value: 85, source: toronto_fsw, note: industrial excluding storage}
+      industrial/warehouse: {value: 88, source: toronto_fsw}
+      industrial/factory: {value: 85, source: toronto_fsw, note: manufacturing}
+      industrial/data_centre:
+        value: 575
+        source: uk_density
+        approximate: true
+        note: midpoint of 200 to 950 m² per job for wholesale data centres
+      civic/fire_station: {value: 34, source: toronto_fsw, note: emergency services}
+      civic/police_station: {value: 34, source: toronto_fsw, note: emergency services}
+      civic/transit_yard:
+        value: 15
+        source: toronto_fsw
+        note: transportation; yards have little indoor floor area per worker
+
+  pupils:
+    label: Pupil places
+    unit: pupils
+    rate_unit: m² per pupil
+    rates:
+      # The Ministry's benchmark area per pupil for funding new schools.
+      school/elementary_school: {value: 9.7, source: ontario_schools}
+      school/secondary_school: {value: 12.07, source: ontario_schools}
+
+  beds:
+    label: Beds
+    unit: beds
+    rate_unit: m² per bed
+    rates:
+      health/long_term_care:
+        value: 74.3
+        source: ontario_ltc
+        note: the province funds up to 800 sq ft (74.3 m²) of floor area per bed
+      health/hospital:
+        value: 232
+        source: hospital_bgsf
+        approximate: true
+        note: about 2,500 sq ft per bed; new US hospitals run 2,200 to 2,800
+
+  rooms:
+    label: Hotel rooms
+    unit: rooms
+    rate_unit: m² per room
+    rates:
+      hotel:
+        value: 70
+        source: hotel_area
+        approximate: true
+        note: guestroom floors of 44 to 54 m² per room, at 70% or more of the building
+
+  childcare_spaces:
+    label: Child care spaces
+    unit: spaces
+    rate_unit: m² per space
+    rates:
+      community/daycare:
+        value: 12
+        source: toronto_childcare
+        approximate: true
+        note: one recent City of Toronto centre, 744 m² for 62 spaces
+
+  parking_spaces:
+    label: Parking spaces
+    unit: spaces
+    rate_unit: m² per space
+    rates:
+      parking:
+        value: 30
+        source: toronto_parking
+        approximate: true
+        note: >-
+          a 5.6 m by 2.6 m space plus half of a 6 m aisle is 22.4 m²; ramps,
+          walkways and edges bring garages and lots to about 30 m² (300 to 350 sq ft)
+
+  truck_trips:
+    label: Truck trips on a weekday
+    unit: trips
+    rate_unit: trips in and out per 1,000 m²
+    per_1000_m2: true
+    rates:
+      industrial/warehouse:
+        value: 6.46
+        source: ite_trucks
+        approximate: true
+        note: 0.60 per 1,000 sq ft (warehousing, land use 150)
+      industrial/factory:
+        value: 4.84
+        source: ite_trucks
+        approximate: true
+        note: 0.45 per 1,000 sq ft (manufacturing, land use 140)

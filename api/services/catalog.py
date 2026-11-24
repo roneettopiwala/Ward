@@ -60,6 +60,14 @@ class Draw(BaseModel):
     """Areas snap to building and lot corners; points can snap to the nearest street."""
 
 
+class SameKind(BaseModel):
+    """Existing places of the same kind, from OpenStreetMap (e.g. other libraries)."""
+
+    label: str
+    """Plural, e.g. "Public libraries"."""
+    categories: list[str]
+
+
 class Subtype(BaseModel):
     """A specific kind of building within a class. Unset fields come from the class."""
 
@@ -75,6 +83,7 @@ class Subtype(BaseModel):
     relevant_to: list[str] | None = None
     green_space: bool | None = None
     impact_radius_m: float | None = None
+    same_kind: SameKind | None = None
 
 
 FREE_SUBTYPE_CHARS = 40
@@ -98,6 +107,8 @@ class TypeDef(BaseModel):
     draw: Draw
     green_space: bool = False
     """Counts as public green space (parks, community gardens) when it covers a site."""
+    same_kind: SameKind | None = None
+    """Existing places like this one, counted nearby (the `same_kind` metric)."""
     zone_classes: list[str] = []
     """Zone classes (By-law 569-2013) whose permitted uses broadly include this class."""
     subtypes: dict[str, Subtype] = {}
@@ -124,7 +135,7 @@ class TypeDef(BaseModel):
             if name in out.params:
                 out.params[name] = out.params[name].model_copy(update={"default": value})
         for field in ("render", "draw", "impact_metrics", "relevant_to", "green_space",
-                      "impact_radius_m"):  # fmt: skip
+                      "impact_radius_m", "same_kind"):  # fmt: skip
             if (value := getattr(sub, field)) is not None:
                 setattr(out, field, value)
         if subtype and subtype not in self.subtypes:

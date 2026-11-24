@@ -35,6 +35,8 @@ impact_metrics:
   - schools
   - population
   - floor_area
+  - jobs
+  - truck_trips
 relevant_to:
   - residents
   - drivers

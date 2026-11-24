@@ -36,6 +36,8 @@ impact_metrics:
   - transit
   - population
   - floor_area
+  - jobs
+  - same_kind
 relevant_to:
   - residents
   - homeowners
@@ -46,10 +48,16 @@ default_subtype: fire_station
 subtypes:
   fire_station:
     label: Fire station
+    same_kind:
+      label: Fire stations
+      categories: [fire_station]
   police_station:
     label: Police station
     defaults:
       height_m: 12
+    same_kind:
+      label: Police stations
+      categories: [police]
   transit_yard:
     label: Transit yard
     description: A bus or streetcar garage and yard.

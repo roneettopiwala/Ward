@@ -38,6 +38,9 @@ impact_metrics:
   - parks
   - population
   - floor_area
+  - event_crowd
+  - jobs
+  - same_kind
 relevant_to:
   - residents
   - families
@@ -49,17 +52,44 @@ subtypes:
   recreation_centre:
     label: Recreation centre
     description: A community recreation centre with a gym and programme rooms.
+    same_kind:
+      label: Recreation and community centres
+      categories: [community_centre, sports_centre]
   arena:
     label: Arena
     description: An indoor hockey or skating arena.
     defaults:
       height_m: 15
+    same_kind:
+      label: Ice rinks
+      categories: [ice_rink]
+    params:
+      capacity:
+        label: Seats
+        unit: seats
+        default: 1000
+        min: 100
+        max: 25000
+        step: 100
+        main: true
   stadium:
     label: Stadium
     description: An outdoor or covered stadium for sport or concerts.
     defaults:
       height_m: 40
     impact_radius_m: 1500
+    same_kind:
+      label: Stadiums
+      categories: [stadium]
+    params:
+      capacity:
+        label: Seats
+        unit: seats
+        default: 20000
+        min: 1000
+        max: 60000
+        step: 1000
+        main: true
   pool:
     label: Pool
     description: An indoor or outdoor public pool.
@@ -70,3 +100,15 @@ subtypes:
     description: A theatre, concert hall or performance venue.
     defaults:
       height_m: 20
+    same_kind:
+      label: Theatres and arts centres
+      categories: [theatre, arts_centre]
+    params:
+      capacity:
+        label: Seats
+        unit: seats
+        default: 800
+        min: 50
+        max: 5000
+        step: 50
+        main: true

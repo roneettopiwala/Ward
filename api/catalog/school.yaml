@@ -38,6 +38,9 @@ impact_metrics:
   - parks
   - population
   - floor_area
+  - pupils
+  - jobs
+  - age_groups
 relevant_to:
   - families
   - residents
