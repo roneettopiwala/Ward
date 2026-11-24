@@ -2,8 +2,8 @@
 type: open_space
 label: Open space
 description: >-
-  Open green or public space: parks, community gardens, allotments, urban
-  farms; or a rooftop park or garden on top of a building.
+  Open public space: parks, community gardens, allotments, urban farms, paved
+  plazas and squares; or a rooftop park or garden on top of a building.
 geometry: polygon
 draw:
   tools: [lot, rectangle, polygon, freehand]
@@ -69,3 +69,27 @@ subtypes:
       - renters
       - families
       - seniors
+  plaza:
+    label: Plaza
+    description: A paved public square for people to gather, sit and hold events.
+    green_space: false
+    draw:
+      tools: [lot, rectangle, polygon, freehand]
+      min_area_m2: 100
+      max_area_m2: 50000
+    render:
+      kind: flat
+      color: proposalPlaza
+    impact_metrics:
+      - replaced
+      - site
+      - transit
+      - retail_nearby
+      - parks
+      - population
+    relevant_to:
+      - residents
+      - local_business
+      - families
+      - seniors
+      - workers
