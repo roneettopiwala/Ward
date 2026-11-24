@@ -1,0 +1,55 @@
+# Making, storing and moving goods.
+type: industrial
+label: Industrial
+description: >-
+  Industrial buildings: warehouses and distribution centres, factories,
+  workshops, data centres.
+geometry: polygon
+draw:
+  tools: [lot, rectangle, polygon, freehand]
+  min_area_m2: 500
+  max_area_m2: 500000
+params:
+  height_m:
+    label: Height
+    unit: m
+    default: 12
+    min: 5
+    max: 40
+    step: 1
+    main: true
+render:
+  kind: extrusion
+  height_param: height_m
+  color: proposalBuilding
+impact_radius_m: 800
+storey_m: 12
+zone_classes:
+  - employment industrial
+impact_metrics:
+  - replaced
+  - site
+  - zoning_fit
+  - height_context
+  - transit
+  - schools
+  - population
+  - floor_area
+relevant_to:
+  - residents
+  - drivers
+  - workers
+  - families
+  - homeowners
+default_subtype: warehouse
+subtypes:
+  warehouse:
+    label: Warehouse
+    description: A warehouse or distribution centre.
+  factory:
+    label: Factory
+    description: A plant or factory making goods.
+  data_centre:
+    label: Data centre
+    defaults:
+      height_m: 20

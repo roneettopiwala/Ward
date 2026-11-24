@@ -1,0 +1,46 @@
+# Places to stay.
+type: hotel
+label: Hotel
+description: >-
+  Places for visitors to stay: hotels, motels, inns and hostels.
+geometry: polygon
+draw:
+  tools: [lot, rectangle, polygon, freehand]
+  min_area_m2: 200
+  max_area_m2: 50000
+params:
+  height_m:
+    label: Height
+    unit: m
+    default: 60
+    min: 6
+    max: 250
+    step: 3
+    main: true
+render:
+  kind: extrusion
+  height_param: height_m
+  color: proposalBuilding
+impact_radius_m: 500
+storey_m: 3.2
+zone_classes:
+  - commercial residential
+  - commercial residential employment
+impact_metrics:
+  - replaced
+  - site
+  - zoning_fit
+  - height_context
+  - transit
+  - retail_nearby
+  - population
+  - floor_area
+relevant_to:
+  - residents
+  - local_business
+  - workers
+  - visitors
+default_subtype: hotel
+subtypes:
+  hotel:
+    label: Hotel

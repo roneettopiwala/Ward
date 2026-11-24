@@ -1,0 +1,72 @@
+# Sport, culture and event venues.
+type: recreation
+label: Recreation and venue
+description: >-
+  Places for sport, culture and events: recreation centres, arenas, stadiums,
+  pools, theatres, concert halls, museums and galleries.
+geometry: polygon
+draw:
+  tools: [lot, rectangle, polygon, freehand]
+  min_area_m2: 500
+  max_area_m2: 300000
+params:
+  height_m:
+    label: Height
+    unit: m
+    default: 12
+    min: 4
+    max: 100
+    step: 2
+    main: true
+render:
+  kind: extrusion
+  height_param: height_m
+  color: proposalBuilding
+impact_radius_m: 800
+storey_m: 6
+zone_classes:
+  - open space
+  - institutional
+  - commercial residential
+  - commercial residential employment
+impact_metrics:
+  - replaced
+  - site
+  - zoning_fit
+  - height_context
+  - transit
+  - parks
+  - population
+  - floor_area
+relevant_to:
+  - residents
+  - families
+  - local_business
+  - drivers
+  - transit_riders
+default_subtype: recreation_centre
+subtypes:
+  recreation_centre:
+    label: Recreation centre
+    description: A community recreation centre with a gym and programme rooms.
+  arena:
+    label: Arena
+    description: An indoor hockey or skating arena.
+    defaults:
+      height_m: 15
+  stadium:
+    label: Stadium
+    description: An outdoor or covered stadium for sport or concerts.
+    defaults:
+      height_m: 40
+    impact_radius_m: 1500
+  pool:
+    label: Pool
+    description: An indoor or outdoor public pool.
+    defaults:
+      height_m: 10
+  theatre:
+    label: Theatre
+    description: A theatre, concert hall or performance venue.
+    defaults:
+      height_m: 20

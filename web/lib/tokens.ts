@@ -14,6 +14,8 @@ export type MapTokens = {
   /** Retail parts, a shade darker so podiums read apart from towers. */
   proposalRetail: string;
   proposalGarden: string;
+  /** Classes without a style of their own yet. */
+  proposalBuilding: string;
   accent: string;
   bg: string;
   support: string;
@@ -35,6 +37,7 @@ const cssVars: Record<keyof MapTokens, string> = {
   proposalPark: "--color-map-proposal-park",
   proposalRetail: "--color-map-proposal-retail",
   proposalGarden: "--color-map-proposal-garden",
+  proposalBuilding: "--color-map-proposal-building",
   accent: "--color-accent",
   bg: "--color-bg",
   support: "--color-support",
