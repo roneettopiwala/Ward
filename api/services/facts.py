@@ -706,11 +706,10 @@ ALONG_M = 12
 ARTERIALS = ["major_arterial", "minor_arterial", "arterial_ramp"]
 
 
-async def bike_route(ctx: Context) -> None:
-    """The streets the route uses, how much is on arterials, and shared streetcar streets."""
+async def _along(ctx: Context) -> tuple[float, list[str], float]:
+    """A line's length, the streets it runs along, and the share of it on arterials."""
     r = await ctx.row("SELECT ST_Length(site.g::geography) AS length FROM site")
     ctx.values["route_length"] = r.length
-    ctx.add("bike.length_m", "Route length", r.length, SOURCE_PROPOSAL, "m")
     # Segments mostly covered by the route are the ones it runs along (not cross streets).
     rows = await ctx.rows(
         """
@@ -729,9 +728,16 @@ async def bike_route(ctx: Context) -> None:
     )
     total = sum(x.m for x in rows) or 1
     names = list(dict.fromkeys(x.name for x in rows if x.name))
+    arterial = sum(x.m for x in rows if x.road_class in ARTERIALS) / total * 100
+    return r.length, names, arterial
+
+
+async def bike_route(ctx: Context) -> None:
+    """The streets the route uses, how much is on arterials, and shared streetcar streets."""
+    length, names, arterial = await _along(ctx)
+    ctx.add("bike.length_m", "Route length", length, SOURCE_PROPOSAL, "m")
     if names:
         ctx.add("bike.streets", "Streets along the route", names[:6], SOURCE_PROPOSAL)
-    arterial = sum(x.m for x in rows if x.road_class in ARTERIALS) / total * 100
     ctx.add(
         "bike.arterial_pct",
         "Share of the route on arterial roads (where lanes would come from traffic or parking)",
@@ -756,6 +762,87 @@ async def bike_route(ctx: Context) -> None:
             "Streetcar routes on the same streets (tracks and stops to design around)",
             streetcar.routes,
             SOURCE_TTC,
+        )
+
+
+async def route(ctx: Context) -> None:
+    """A street change's length, streets, and how much of it is on arterial roads."""
+    length, names, arterial = await _along(ctx)
+    ctx.add("route.length_m", "Length", length, SOURCE_PROPOSAL, "m")
+    if names:
+        ctx.add("route.streets", "Streets", names[:6], SOURCE_PROPOSAL)
+    ctx.add(
+        "route.arterial_pct",
+        "Share on arterial roads (main streets that carry through traffic)",
+        arterial,
+        SOURCE_PROPOSAL,
+        "%",
+        display=f"{arterial:.0f}%",
+    )
+
+
+STOP_ON_LINE_M = 25
+"""A stop this close to a street change is on it."""
+
+
+async def transit_along(ctx: Context) -> None:
+    """TTC routes and stops on the streets a street change covers."""
+    r = await ctx.row(
+        """
+        SELECT count(*) AS stops,
+               array(SELECT DISTINCT unnest(t2.routes) FROM transit_stops t2, site s2
+                     WHERE t2.mode IN ('bus', 'streetcar')
+                       AND ST_DWithin(t2.geom::geography, s2.g::geography, :near)
+                     ORDER BY 1) AS routes,
+               array(SELECT DISTINCT t3.mode FROM transit_stops t3, site s3
+                     WHERE t3.mode IN ('bus', 'streetcar')
+                       AND ST_DWithin(t3.geom::geography, s3.g::geography, :near)
+                     ORDER BY 1) AS modes
+        FROM transit_stops t, site
+        WHERE t.mode IN ('bus', 'streetcar')
+          AND ST_DWithin(t.geom::geography, site.g::geography, :near)
+        """,
+        near=STOP_ON_LINE_M,
+    )
+    ctx.add("along.stops", "Bus and streetcar stops along it", r.stops, SOURCE_TTC, "stops")
+    ctx.add(
+        "along.routes",
+        f"TTC routes along it ({' and '.join(r.modes)})" if r.modes else "TTC routes along it",
+        r.routes or [],
+        SOURCE_TTC,
+        display=", ".join(r.routes) if r.routes else "none",
+    )
+
+
+SHOP_ON_LINE_M = 30
+"""A shop, café or restaurant this close to a street change fronts onto it."""
+
+
+async def shops_along(ctx: Context) -> None:
+    """Shops, cafés and restaurants fronting the street, and how dense they are."""
+    r = await ctx.row(
+        """
+        SELECT count(*) AS n FROM pois p, site
+        WHERE p.category = ANY(:cats)
+          AND ST_DWithin(p.geom::geography, site.g::geography, :near)
+        """,
+        cats=RETAIL_CATEGORIES,
+        near=SHOP_ON_LINE_M,
+    )
+    ctx.add(
+        "along.shops",
+        "Shops, cafés and restaurants fronting it",
+        r.n,
+        SOURCE_OSM,
+        "shops, cafés and restaurants",
+    )
+    length = ctx.values.get("route_length")
+    if length:
+        ctx.add(
+            "along.shops_per_100m",
+            "Shops, cafés and restaurants per 100 m of street",
+            r.n / length * 100,
+            SOURCE_OSM,
         )
 
 
@@ -950,7 +1037,7 @@ async def garden(ctx: Context) -> None:
         )
 
 
-FACTS_VERSION = 2
+FACTS_VERSION = 3
 """Bump when a metric's code changes what it computes; cached analyses then rebuild."""
 
 ESTIMATES = ["jobs", "pupils", "beds", "rooms", "childcare_spaces", "parking_spaces", "truck_trips"]
@@ -1069,6 +1156,9 @@ METRICS: dict[str, Callable[[Context], Awaitable[None]]] = {
     "floor_area": floor_area,
     "green_space_per_resident": green_space_per_resident,
     "bike_route": bike_route,
+    "route": route,
+    "transit_along": transit_along,
+    "shops_along": shops_along,
     "cycling_network": cycling_network,
     "bike_commuters": bike_commuters,
     "station_access": station_access,
@@ -1110,7 +1200,7 @@ async def build_fact_sheet(conn: AsyncConnection, proposal: ProposalInput) -> Fa
     for name in needed:
         await METRICS[name](ctx)
     names = {f.id: f.display for f in ctx.facts}
-    streets = next((f.value for f in ctx.facts if f.id == "bike.streets"), None)
+    streets = next((f.value for f in ctx.facts if f.id in ("bike.streets", "route.streets")), None)
     along = f"Along {streets[0]}" if isinstance(streets, list) and streets else None
     site_name = _site_name(ctx) or along or names.get("site.neighbourhood") or "Selected site"
     main, main_type = stack.main

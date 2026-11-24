@@ -74,5 +74,21 @@
 - prompt: a subway station
   shape: Point
   expect: [transit/station]
+- prompt: a bus lane on Queen
+  shape: LineString
+  expect: [street/bus_lane]
+- prompt: red transit-only lanes for the streetcar
+  shape: LineString
+  expect: [street/bus_lane]
+- prompt: make King St pedestrian-only
+  shape: LineString
+  expect: [street/pedestrian_street]
+- prompt: close this street to cars on weekends
+  shape: LineString
+  expect: [street/pedestrian_street]
+- prompt: a plaza
+  expect: [open_space/plaza]
+- prompt: a public square with a fountain
+  expect: [open_space/plaza]
 - prompt: make it better
   clarify: true

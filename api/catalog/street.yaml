@@ -2,9 +2,10 @@
 type: street
 label: Street change
 description: >-
-  A change along streets: cycling routes (painted bike lanes, protected or
-  separated cycle tracks, bike boulevards, multi-use paths). Tag the kind,
-  e.g. ["protected"] or ["painted"].
+  A change to how a stretch of street is used, drawn along it: cycling routes
+  (painted bike lanes, protected cycle tracks, multi-use paths), bus or transit
+  priority lanes, or closing a street to cars (pedestrian streets, car-free
+  zones). Tag the kind, e.g. ["protected"] or ["painted"].
 geometry: line
 draw:
   tools: [route]
@@ -34,3 +35,43 @@ default_subtype: bike_lane
 subtypes:
   bike_lane:
     label: Bike lane
+  bus_lane:
+    label: Bus or streetcar lane
+    description: >-
+      A transit priority lane reserved for buses or streetcars (often also
+      taxis and bikes), taken from general traffic or parking.
+    impact_metrics:
+      - site
+      - route
+      - transit_along
+      - transit
+      - population
+      - shops_along
+      - schools
+    relevant_to:
+      - transit_riders
+      - drivers
+      - commuters
+      - local_business
+      - cyclists
+      - residents
+  pedestrian_street:
+    label: Pedestrian street
+    description: >-
+      A street closed to cars and given to people walking, all the time or on
+      set days.
+    impact_metrics:
+      - site
+      - route
+      - shops_along
+      - transit_along
+      - transit
+      - population
+      - schools
+    relevant_to:
+      - local_business
+      - residents
+      - drivers
+      - transit_riders
+      - families
+      - seniors
