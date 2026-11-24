@@ -42,10 +42,11 @@ impact_metrics:
   - jobs
   - same_kind
 relevant_to:
-  - residents
   - local_business
-  - workers
+  - residents
   - visitors
+  - workers
+  - arts_goers
 default_subtype: hotel
 subtypes:
   hotel:

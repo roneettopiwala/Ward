@@ -30,9 +30,10 @@ impact_metrics:
   - parking_spaces
 relevant_to:
   - drivers
-  - residents
   - local_business
-  - commuters
+  - residents
+  - cyclists
+  - transit_riders
 default_subtype: parking_garage
 subtypes:
   parking_garage:

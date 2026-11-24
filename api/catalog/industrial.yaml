@@ -38,11 +38,11 @@ impact_metrics:
   - jobs
   - truck_trips
 relevant_to:
+  - homeowners
   - residents
   - drivers
-  - workers
   - families
-  - homeowners
+  - trades_workers
 default_subtype: warehouse
 subtypes:
   warehouse:

@@ -42,11 +42,11 @@ impact_metrics:
   - jobs
   - same_kind
 relevant_to:
-  - residents
   - families
-  - local_business
-  - drivers
-  - transit_riders
+  - parents
+  - residents
+  - students
+  - seniors
 default_subtype: recreation_centre
 subtypes:
   recreation_centre:
@@ -76,6 +76,13 @@ subtypes:
       tools: [lot, rectangle, polygon, freehand]
       min_area_m2: 3000
       max_area_m2: 100000
+    relevant_to:
+      - sports_fans
+      - residents
+      - drivers
+      - transit_riders
+      - local_business
+    draws_citywide: true
   stadium:
     label: Stadium
     description: An outdoor or covered stadium for sport or concerts.
@@ -98,11 +105,24 @@ subtypes:
       tools: [lot, rectangle, polygon, freehand]
       min_area_m2: 15000
       max_area_m2: 300000
+    relevant_to:
+      - sports_fans
+      - residents
+      - transit_riders
+      - drivers
+      - local_business
+    draws_citywide: true
   pool:
     label: Pool
     description: An indoor or outdoor public pool.
     defaults:
       height_m: 10
+    relevant_to:
+      - swimmers
+      - families
+      - parents
+      - residents
+      - seniors
   theatre:
     label: Theatre
     description: A theatre, concert hall or performance venue.
@@ -120,3 +140,10 @@ subtypes:
         max: 5000
         step: 50
         main: true
+    relevant_to:
+      - arts_goers
+      - arts_workers
+      - local_business
+      - residents
+      - transit_riders
+    draws_citywide: true

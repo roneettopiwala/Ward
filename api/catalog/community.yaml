@@ -49,6 +49,7 @@ relevant_to:
   - families
   - seniors
   - renters
+  - parents
 default_subtype: community_centre
 subtypes:
   community_centre:
@@ -56,12 +57,25 @@ subtypes:
     same_kind:
       label: Community centres
       categories: [community_centre]
+    relevant_to:
+      - families
+      - parents
+      - seniors
+      - renters
+      - residents
   library:
     label: Public library
     description: A public library branch.
     same_kind:
       label: Public libraries
       categories: [library]
+    relevant_to:
+      - library_users
+      - students
+      - parents
+      - seniors
+      - families
+      - residents
   place_of_worship:
     label: Place of worship
     description: A church, mosque, synagogue, temple or gurdwara.
@@ -79,3 +93,8 @@ subtypes:
       tools: [lot, rectangle, polygon, freehand]
       min_area_m2: 100
       max_area_m2: 5000
+    relevant_to:
+      - parents
+      - families
+      - workers
+      - residents

@@ -42,10 +42,10 @@ impact_metrics:
   - same_kind
 relevant_to:
   - seniors
+  - health_workers
   - families
-  - residents
-  - workers
   - transit_riders
+  - residents
 default_subtype: clinic
 subtypes:
   clinic:
@@ -67,7 +67,14 @@ subtypes:
       tools: [lot, rectangle, polygon, freehand]
       min_area_m2: 5000
       max_area_m2: 200000
+    draws_citywide: true
   long_term_care:
     label: Long-term care home
     defaults:
       height_m: 24
+    relevant_to:
+      - seniors
+      - health_workers
+      - families
+      - residents
+      - homeowners

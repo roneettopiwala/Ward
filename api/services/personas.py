@@ -903,12 +903,57 @@ def _place(raw: dict[str, Any]) -> Place:
 COMMUTE_GROUPS = {"bike": "cyclists", "transit": "transit_riders", "car": "drivers"}
 
 
+# Groups that follow from a persona's census occupation group.
+OCCUPATION_GROUPS = {
+    "health": "health_workers",
+    "education_law_government": "education_workers",
+    "trades_transport": "trades_workers",
+    "manufacturing_utilities": "trades_workers",
+    "business_finance_admin": "office_workers",
+    "management": "office_workers",
+    "sciences": "office_workers",
+    "arts_culture_sport": "arts_workers",
+    "student": "students",
+}
+# Groups that follow from a persona's interests (api/data/interests.yaml ids).
+INTEREST_GROUPS = {
+    "blue_jays": "sports_fans",
+    "maple_leafs": "sports_fans",
+    "hockey": "sports_fans",
+    "soccer": "sports_fans",
+    "theatre": "arts_goers",
+    "galleries": "arts_goers",
+    "museums": "arts_goers",
+    "library": "library_users",
+    "swimming": "swimmers",
+}
+PARENT_MAX_AGE = 55
+"""Under this age with children at home counts as a parent (of school-age kids or younger)."""
+
+
 def groups(p: Persona) -> set[str]:
-    """The catalog `relevant_to` groups a persona belongs to."""
+    """The catalog `relevant_to` groups a persona belongs to: the tags stored when it
+    was made, plus groups derived from its census facts and interests."""
     out = set(p.tags)
     if p.commute_mode in COMMUTE_GROUPS:
         out.add(COMMUTE_GROUPS[p.commute_mode])
+    if group := OCCUPATION_GROUPS.get(p.traits.get("occupation_group", "")):
+        out.add(group)
+    if 18 <= p.age <= 24:
+        out.add("students")
+    if p.traits.get("has_children") and p.age < PARENT_MAX_AGE:
+        out.add("parents")
+    for interest in p.traits.get("interests", []):
+        if group := INTEREST_GROUPS.get(interest.get("id", "")):
+            out.add(group)
     return out
+
+
+def relevance(p: Persona, relevant_to: list[str]) -> int:
+    """How much this kind of proposal concerns a persona: groups earlier in the
+    class's list count for more (a parent outranks a resident for a school)."""
+    mine = groups(p)
+    return sum(len(relevant_to) - i for i, g in enumerate(relevant_to) if g in mine)
 
 
 def select(
@@ -919,7 +964,6 @@ def select(
 ) -> list[Persona]:
     """The personas who react, most relevant to this kind of proposal first; with
     `touched` (place fids), those who use one of those places come first."""
-    wanted = set(relevant_to)
     fids = touched or set()
-    ranked = sorted(personas, key=lambda p: (not uses_any(p, fids), -len(wanted & groups(p))))
+    ranked = sorted(personas, key=lambda p: (not uses_any(p, fids), -relevance(p, relevant_to)))
     return ranked[:limit]
