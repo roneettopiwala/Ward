@@ -1,0 +1,57 @@
+# City services and the buildings and yards behind them.
+type: civic
+label: Civic and utility
+description: >-
+  City services and infrastructure: fire, police and ambulance stations,
+  transit and works yards, waste and recycling depots, utility buildings.
+geometry: polygon
+draw:
+  tools: [lot, rectangle, polygon, freehand]
+  min_area_m2: 200
+  max_area_m2: 300000
+params:
+  height_m:
+    label: Height
+    unit: m
+    default: 10
+    min: 4
+    max: 40
+    step: 1
+    main: true
+render:
+  kind: extrusion
+  height_param: height_m
+  color: proposalBuilding
+impact_radius_m: 800
+storey_m: 5
+zone_classes:
+  - utility and transportation
+  - institutional
+  - employment industrial
+impact_metrics:
+  - replaced
+  - site
+  - zoning_fit
+  - height_context
+  - transit
+  - population
+  - floor_area
+relevant_to:
+  - residents
+  - homeowners
+  - drivers
+  - seniors
+  - families
+default_subtype: fire_station
+subtypes:
+  fire_station:
+    label: Fire station
+  police_station:
+    label: Police station
+    defaults:
+      height_m: 12
+  transit_yard:
+    label: Transit yard
+    description: A bus or streetcar garage and yard.
+    defaults:
+      height_m: 12

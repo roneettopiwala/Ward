@@ -36,6 +36,8 @@
   --color-map-proposal-park: #4e6b2a;
   --color-map-proposal-retail: #8fae2c;
   --color-map-proposal-garden: #7a9a3a;
+  /* Classes without their own style yet (Phase 8 step 4 gives each one). */
+  --color-map-proposal-building: #b9c2cf;
 
   --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;

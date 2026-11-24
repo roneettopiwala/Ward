@@ -1,0 +1,78 @@
+# Prompts the parser must map to the right class and subtype.
+# Run: cd api && .venv/bin/python -m scripts.parse_check
+#
+# expect: one entry per part, in any order. Each entry is class/subtype, where
+# the subtype can be * (any) or free (a name the catalog doesn't list), and
+# alternatives are separated by |. clarify: true means the parser should ask a
+# question instead of building something. shape defaults to Polygon.
+
+- prompt: a public library
+  expect: [community/library]
+- prompt: an elementary school
+  expect: [school/elementary_school]
+- prompt: a high school
+  expect: [school/secondary_school]
+- prompt: a 30-storey office tower
+  expect: [office/office_tower]
+- prompt: a warehouse
+  expect: [industrial/warehouse]
+- prompt: a data centre
+  expect: [industrial/data_centre]
+- prompt: a hockey arena
+  expect: [recreation/arena]
+- prompt: a 20,000-seat stadium
+  expect: [recreation/stadium]
+- prompt: a public swimming pool
+  expect: [recreation/pool]
+- prompt: a concert hall
+  expect: [recreation/theatre]
+- prompt: a museum
+  expect: [recreation/*]
+- prompt: townhouses
+  expect: [residential/townhouses]
+- prompt: a 6-storey rental building
+  expect: [residential/rental_apartments]
+- prompt: a fire station
+  expect: [civic/fire_station]
+- prompt: a police station
+  expect: [civic/police_station]
+- prompt: a TTC bus garage
+  expect: [civic/transit_yard]
+- prompt: a parking garage
+  expect: [parking/parking_garage]
+- prompt: a surface parking lot
+  expect: [parking/surface_lot]
+- prompt: a hotel
+  expect: [hotel/hotel]
+- prompt: a walk-in clinic
+  expect: [health/clinic]
+- prompt: a new hospital
+  expect: [health/hospital]
+- prompt: a long-term care home
+  expect: [health/long_term_care]
+- prompt: a mosque
+  expect: [community/place_of_worship]
+- prompt: a daycare
+  expect: [community/daycare]
+- prompt: a homeless shelter
+  expect: [community/free]
+- prompt: a grocery store
+  expect: [retail/grocery_store]
+- prompt: a cat café
+  expect: [retail/free]
+- prompt: an office tower with shops at the base
+  expect: [retail/*, office/office_tower]
+- prompt: a condo with a daycare on the ground floor
+  expect: [community/daycare, residential/condo_tower]
+- prompt: a park
+  expect: [open_space/park]
+- prompt: a community garden
+  expect: [open_space/community_garden]
+- prompt: a protected bike lane
+  shape: LineString
+  expect: [street/bike_lane]
+- prompt: a subway station
+  shape: Point
+  expect: [transit/station]
+- prompt: make it better
+  clarify: true

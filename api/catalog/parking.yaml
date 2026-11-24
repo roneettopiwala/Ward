@@ -1,0 +1,63 @@
+# Places to park cars.
+type: parking
+label: Parking
+description: >-
+  Car parking: above-ground parking garages and surface lots.
+geometry: polygon
+draw:
+  tools: [lot, rectangle, polygon, freehand]
+  min_area_m2: 200
+  max_area_m2: 100000
+params: {}
+render:
+  kind: flat
+  color: proposalBuilding
+impact_radius_m: 500
+storey_m: 3
+zone_classes:
+  - commercial residential
+  - commercial residential employment
+  - commercial local
+  - employment industrial
+  - utility and transportation
+impact_metrics:
+  - replaced
+  - site
+  - zoning_fit
+  - transit
+  - retail_nearby
+  - population
+relevant_to:
+  - drivers
+  - residents
+  - local_business
+  - commuters
+default_subtype: parking_garage
+subtypes:
+  parking_garage:
+    label: Parking garage
+    description: A multi-storey parking structure.
+    params:
+      height_m:
+        label: Height
+        unit: m
+        default: 15
+        min: 3
+        max: 40
+        step: 3
+        main: true
+    render:
+      kind: extrusion
+      height_param: height_m
+      color: proposalBuilding
+    impact_metrics:
+      - replaced
+      - site
+      - zoning_fit
+      - height_context
+      - transit
+      - retail_nearby
+      - population
+      - floor_area
+  surface_lot:
+    label: Surface parking lot

@@ -1,0 +1,64 @@
+# Public and community buildings people use day to day.
+type: community
+label: Community
+description: >-
+  Community buildings: libraries, community centres, places of worship,
+  daycares, shelters and drop-ins.
+geometry: polygon
+draw:
+  tools: [lot, rectangle, polygon, freehand]
+  min_area_m2: 100
+  max_area_m2: 50000
+params:
+  height_m:
+    label: Height
+    unit: m
+    default: 10
+    min: 4
+    max: 60
+    step: 2
+    main: true
+render:
+  kind: extrusion
+  height_param: height_m
+  color: proposalBuilding
+impact_radius_m: 800
+storey_m: 4.5
+zone_classes:
+  - institutional
+  - residential
+  - residential apartment
+  - commercial residential
+  - open space
+impact_metrics:
+  - replaced
+  - site
+  - zoning_fit
+  - height_context
+  - transit
+  - schools
+  - parks
+  - population
+  - floor_area
+relevant_to:
+  - residents
+  - families
+  - seniors
+  - renters
+default_subtype: community_centre
+subtypes:
+  community_centre:
+    label: Community centre
+  library:
+    label: Public library
+    description: A public library branch.
+  place_of_worship:
+    label: Place of worship
+    description: A church, mosque, synagogue, temple or gurdwara.
+    defaults:
+      height_m: 14
+  daycare:
+    label: Daycare
+    description: A child care centre.
+    defaults:
+      height_m: 6

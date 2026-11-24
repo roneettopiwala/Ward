@@ -322,6 +322,11 @@ async def site(ctx: Context) -> None:
         )
 
 
+def _a(noun: str) -> str:
+    """The noun with "a" or "an", e.g. "an office tower"."""
+    return f"{'an' if noun[:1] in 'aeiou' else 'a'} {noun}"
+
+
 async def zoning_fit(ctx: Context) -> None:
     r = await ctx.row(
         """
@@ -347,7 +352,7 @@ async def zoning_fit(ctx: Context) -> None:
             fits = r.zone_class in t.zone_classes
             ctx.add(
                 f"zoning.use_fits.{t.type}",
-                f"Zone class broadly permits a {t.label.lower()}",
+                f"Zone class broadly permits {_a(t.label.lower())}",
                 "yes" if fits else "no",
                 SOURCE_ZONING,
             )

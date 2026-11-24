@@ -1,0 +1,59 @@
+# Health care.
+type: health
+label: Health care
+description: >-
+  Health care: hospitals and hospital wings, clinics and health centres,
+  long-term care homes.
+geometry: polygon
+draw:
+  tools: [lot, rectangle, polygon, freehand]
+  min_area_m2: 200
+  max_area_m2: 200000
+params:
+  height_m:
+    label: Height
+    unit: m
+    default: 12
+    min: 4
+    max: 120
+    step: 4
+    main: true
+render:
+  kind: extrusion
+  height_param: height_m
+  color: proposalBuilding
+impact_radius_m: 800
+storey_m: 4
+zone_classes:
+  - institutional
+  - commercial residential
+  - commercial residential employment
+impact_metrics:
+  - replaced
+  - site
+  - zoning_fit
+  - height_context
+  - transit
+  - population
+  - floor_area
+relevant_to:
+  - seniors
+  - families
+  - residents
+  - workers
+  - transit_riders
+default_subtype: clinic
+subtypes:
+  clinic:
+    label: Clinic
+    description: A walk-in clinic, family health team or community health centre.
+  hospital:
+    label: Hospital
+    description: A hospital or a new hospital wing.
+    defaults:
+      height_m: 40
+    impact_radius_m: 1500
+  long_term_care:
+    label: Long-term care home
+    defaults:
+      height_m: 24

@@ -1,0 +1,60 @@
+# Schools and places of learning.
+type: school
+label: School
+description: >-
+  Places of learning: elementary, middle and secondary schools, college or
+  university buildings.
+geometry: polygon
+draw:
+  tools: [lot, rectangle, polygon, freehand]
+  min_area_m2: 500
+  max_area_m2: 200000
+params:
+  height_m:
+    label: Height
+    unit: m
+    default: 12
+    min: 4
+    max: 80
+    step: 4
+    main: true
+render:
+  kind: extrusion
+  height_param: height_m
+  color: proposalBuilding
+impact_radius_m: 800
+storey_m: 4
+zone_classes:
+  - institutional
+  - residential
+  - residential apartment
+impact_metrics:
+  - replaced
+  - site
+  - zoning_fit
+  - height_context
+  - transit
+  - schools
+  - parks
+  - population
+  - floor_area
+relevant_to:
+  - families
+  - residents
+  - homeowners
+  - renters
+default_subtype: elementary_school
+subtypes:
+  elementary_school:
+    label: Elementary school
+    description: Kindergarten to grade 8.
+  secondary_school:
+    label: Secondary school
+    description: High school, grades 9 to 12.
+    defaults:
+      height_m: 16
+  college_building:
+    label: College building
+    description: A college or university building.
+    defaults:
+      height_m: 24
