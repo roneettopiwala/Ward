@@ -186,7 +186,7 @@ def choose(
     spare = 0
     for nid, n in seats.items():
         take = min(n, LOCAL_CAP)
-        spare += n - take - pick(pools[nid], take, only_concerned=False)
+        spare += n - pick(pools[nid], take, only_concerned=False)
     # A landmark's citywide seats go to anyone from across the city; a venue's only
     # to people it concerns (sports fans for an arena).
     spare += citywide_seats - pick(citywide, citywide_seats, only_concerned=not landmark)

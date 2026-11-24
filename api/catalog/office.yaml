@@ -59,3 +59,14 @@ subtypes:
     description: Laboratories and research space.
     defaults:
       height_m: 24
+  studio:
+    label: Studios and co-working
+    description: Creative studios, maker space or shared co-working offices.
+    defaults:
+      height_m: 16
+    relevant_to:
+      - arts_workers
+      - office_workers
+      - local_business
+      - renters
+      - residents

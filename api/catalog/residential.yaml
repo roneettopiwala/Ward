@@ -93,3 +93,21 @@ subtypes:
       - residents
       - homeowners
       - families
+  mid_rise_apartments:
+    label: Mid-rise apartments
+    description: An apartment building of about 5 to 11 storeys.
+    defaults:
+      height_m: 26
+      units: 120
+  co_op_housing:
+    label: Co-op housing
+    description: Non-profit housing co-operative homes run by their members.
+    defaults:
+      height_m: 26
+      units: 100
+    relevant_to:
+      - renters
+      - families
+      - residents
+      - homeowners
+      - seniors

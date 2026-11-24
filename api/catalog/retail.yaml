@@ -78,3 +78,30 @@ subtypes:
       tools: [lot, rectangle, polygon, freehand]
       min_area_m2: 50
       max_area_m2: 3000
+  cafe:
+    label: Café
+    defaults:
+      height_m: 5
+    same_kind:
+      label: Cafés
+      categories: [cafe]
+  bar:
+    label: Bar or pub
+    description: A bar, pub, brewpub or nightclub.
+    defaults:
+      height_m: 5
+    same_kind:
+      label: Bars and pubs
+      categories: [bar, pub, nightclub]
+  pharmacy:
+    label: Pharmacy
+    defaults:
+      height_m: 5
+    same_kind:
+      label: Pharmacies
+      categories: [pharmacy]
+  market:
+    label: Market
+    description: A public or farmers' market hall.
+    defaults:
+      height_m: 8

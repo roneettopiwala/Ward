@@ -147,3 +147,44 @@ subtypes:
       - residents
       - transit_riders
     draws_citywide: true
+  museum:
+    label: Museum or gallery
+    defaults:
+      height_m: 20
+    same_kind:
+      label: Museums and galleries
+      categories: [museum, gallery]
+    relevant_to:
+      - arts_goers
+      - families
+      - local_business
+      - residents
+      - transit_riders
+    draws_citywide: true
+  cinema:
+    label: Cinema
+    defaults:
+      height_m: 15
+    same_kind:
+      label: Cinemas
+      categories: [cinema]
+    relevant_to:
+      - arts_goers
+      - students
+      - families
+      - local_business
+      - residents
+  gym:
+    label: Gym
+    description: A fitness centre, climbing gym or sports club.
+    defaults:
+      height_m: 8
+    same_kind:
+      label: Gyms and fitness centres
+      categories: [fitness_centre]
+    relevant_to:
+      - students
+      - renters
+      - residents
+      - workers
+      - commuters

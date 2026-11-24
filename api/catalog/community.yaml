@@ -98,3 +98,40 @@ subtypes:
       - families
       - workers
       - residents
+  shelter:
+    label: Shelter
+    description: An emergency or transitional shelter, or a respite or drop-in centre.
+    defaults:
+      height_m: 12
+    relevant_to:
+      - residents
+      - renters
+      - homeowners
+      - families
+      - local_business
+  seniors_centre:
+    label: Seniors' centre
+    defaults:
+      height_m: 8
+    relevant_to:
+      - seniors
+      - families
+      - residents
+      - renters
+  food_bank:
+    label: Food bank
+    defaults:
+      height_m: 6
+    relevant_to:
+      - renters
+      - families
+      - seniors
+      - residents
+  cultural_centre:
+    label: Cultural centre
+    description: A community cultural or heritage centre.
+    relevant_to:
+      - arts_goers
+      - families
+      - residents
+      - seniors
