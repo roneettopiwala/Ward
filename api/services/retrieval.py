@@ -27,6 +27,7 @@ from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from services.context import NO_HOLDOUT, Holdout
 from services.facts import FactSheet
 from services.personas import Persona
 
@@ -88,9 +89,13 @@ def _persona_text(p: Persona) -> str:
 
 
 async def for_personas(
-    conn: AsyncConnection, personas: list[Persona], sheet: FactSheet
+    conn: AsyncConnection,
+    personas: list[Persona],
+    sheet: FactSheet,
+    holdout: Holdout = NO_HOLDOUT,
 ) -> dict[uuid.UUID, list[Reference]]:
-    """Up to PER_PERSONA references for each persona, keyed by persona id."""
+    """Up to PER_PERSONA references for each persona, keyed by persona id. Held-out
+    comments are never used, nor counted when setting the relevance cutoff."""
     if not personas:
         return {}
     have = await conn.scalar(
@@ -106,9 +111,9 @@ async def for_personas(
         text(
             "SELECT percentile_cont(:q) WITHIN GROUP "
             "(ORDER BY 1 - (embedding <=> CAST(:v AS vector))) "
-            "FROM comments WHERE embedding_model = :m"
+            "FROM comments WHERE embedding_model = :m AND NOT id = ANY(:held)"
         ),
-        {"q": 1 - RELEVANT_SHARE, "v": proposal_vec, "m": MODEL},
+        {"q": 1 - RELEVANT_SHARE, "v": proposal_vec, "m": MODEL, "held": holdout.comments},
     )
     found: dict[uuid.UUID, list[Reference]] = {}
     used: dict[str, int] = {}
@@ -126,7 +131,7 @@ async def for_personas(
                                        ST_SetSRID(ST_MakePoint(:x, :y), 4326)::geography,
                                        :near) THEN 1
                                   ELSE 2 END AS tier
-                      FROM comments WHERE embedding_model = :m
+                      FROM comments WHERE embedding_model = :m AND NOT id = ANY(:held)
                     )
                     SELECT id, text, stance, tier,
                            fit + mine + CASE tier WHEN 0 THEN CAST(:local AS float8)
@@ -150,6 +155,7 @@ async def for_personas(
                     "nearby": NEARBY_BONUS,
                     "cutoff": cutoff,
                     "n": CANDIDATES,
+                    "held": holdout.comments,
                 },
             )
         ).all()
