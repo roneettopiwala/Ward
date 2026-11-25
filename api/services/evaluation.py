@@ -35,6 +35,34 @@ PROMPT_CHARS = 500
 """The parser's prompt limit."""
 
 
+PASS_MARKS: dict[str, tuple[str, float]] = {
+    "grounded": (">=", 0.30),
+    "distinct_openings": (">=", 0.75),
+    "voice_separation": (">=", 0.03),
+    "quote_similarity": ("<=", 0.74),
+    "stance_sd": (">=", 0.20),
+    "stance_mix_distance": ("<=", 0.70),
+    "coverage_themes": (">=", 0.70),
+    "coverage_concerns": (">=", 0.25),
+    "crime_gap": ("<=", 0.05),
+}
+"""Pass marks for a batch's mean over all runs (scripts.eval_metrics). Set from the
+phase9-baseline batch (5 applications, 3 runs each): the baseline mean, less twice
+how much a single run varies from the next, rounded to the lenient side (to 0.05,
+or 0.01 for similarities). They catch a change that makes things worse; they don't
+say the baseline is good (its stance mix is far from residents': 0.63).
+
+crime_gap has no spread to go on (no run raised crime), so it is a set limit:
+personas may raise crime or personal safety at most 5 points more often than
+residents of the site's neighbourhood do. Recurring concerns have no mark: with 8
+of them across the 5 applications, one concern moves the share by 12 points."""
+
+
+def passes(metric: str, value: float) -> bool:
+    op, bar = PASS_MARKS[metric]
+    return value >= bar if op == ">=" else value <= bar
+
+
 class Case(BaseModel):
     application: str
     name: str
