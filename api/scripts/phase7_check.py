@@ -23,7 +23,6 @@ api/.cache/phase7_check/ for later comparison (Phase 9). Uses the LLM: about
 import argparse
 import asyncio
 import json
-import re
 import statistics
 import uuid
 from collections import Counter
@@ -37,7 +36,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from db import create_engine, create_redis
-from services import retrieval
+from services import evaluation, retrieval
 from services.analysis import analyze
 
 OUT_DIR = Path(__file__).resolve().parent.parent / ".cache" / "phase7_check"
@@ -125,33 +124,16 @@ async def _run(engine: AsyncEngine, redis: Redis, nid: int) -> dict:
             "reactions": [dict(r._mapping) for r in rows]}  # fmt: skip
 
 
-# Capitalised names in a quote ("Lusted Park", "Union Station", "Finch").
-NAME = re.compile(r"(?<![.!?] )(?<!^)\b[A-Z][\w'’.-]+(?: [A-Z][\w'’.-]+)*")
-NOT_NAMES = {"I", "I'm", "I'd", "I've", "I'll", "It's", "Twelve", "The"}
-
-
 def _local_text(side: dict) -> str:
-    """Everything local the personas were given: context cards and the fact sheet."""
-    return (json.dumps(side["context"]) + " " + " ".join(side.get("facts", []))).lower()
+    return evaluation.local_text(side["context"], side.get("facts", []))
 
 
 def _grounded(r: dict, local: str) -> bool:
-    """The quote names something real and local: one of the persona's places, their
-    neighbourhood, or a place in the context card or fact sheet."""
-    quote = r["quote"].lower()
-    own = {n.lower() for n in r["places"] if n} | {r["home"].lower()}
-    if any(n in quote for n in own if len(n) > 3):
-        return True
-    names = [n for n in NAME.findall(r["quote"]) if n not in NOT_NAMES and len(n) > 3]
-    return any(n.lower() in local for n in names)
+    return evaluation.grounded(r["quote"], r["places"], r["home"], local)
 
 
 def _mean_sim(vectors: np.ndarray, pairs: list[tuple[int, int]]) -> float:
     return float(np.mean([vectors[i] @ vectors[j] for i, j in pairs])) if pairs else 0.0
-
-
-def _opening(quote: str) -> str:
-    return " ".join(quote.lower().split()[:3])
 
 
 def measure(a: dict, b: dict) -> dict:
@@ -175,7 +157,9 @@ def measure(a: dict, b: dict) -> dict:
             "mean_stance": round(statistics.mean(r["stance"] for r in rs), 2),
             "top_themes": [t for t, _ in themes.most_common(3)],
             "grounded": round(sum(_grounded(r, local) for r in rs) / len(rs), 2),
-            "distinct_openings": round(len({_opening(r["quote"]) for r in rs}) / len(rs), 2),
+            "distinct_openings": round(
+                len({evaluation.opening(r["quote"]) for r in rs}) / len(rs), 2
+            ),
             "quote_similarity": round(within, 3),
             "words_min_max_sd": [min(lengths), max(lengths), round(statistics.pstdev(lengths), 1)],
         }

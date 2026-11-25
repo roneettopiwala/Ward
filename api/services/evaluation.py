@@ -8,6 +8,7 @@ the case's prompt. scripts/eval_replay.py runs them through the normal analysis.
 
 import hashlib
 import json
+import re
 import subprocess
 from functools import lru_cache
 from pathlib import Path
@@ -190,3 +191,28 @@ def config(**extra: Any) -> dict[str, Any]:
         "git": _git(),
         **extra,
     }
+
+
+# Capitalised names in a quote ("Lusted Park", "Union Station", "Finch").
+NAME = re.compile(r"(?<![.!?] )(?<!^)\b[A-Z][\w'’.-]+(?: [A-Z][\w'’.-]+)*")
+NOT_NAMES = {"I", "I'm", "I'd", "I've", "I'll", "It's", "Twelve", "The"}
+
+
+def local_text(context: Any, facts: list[str]) -> str:
+    """Everything local the personas were given: context cards and the fact sheet."""
+    return (json.dumps(context or []) + " " + " ".join(facts)).lower()
+
+
+def grounded(quote: str, places: list[str], home: str | None, local: str) -> bool:
+    """The quote names something real and local: one of the persona's places, their
+    neighbourhood, or a place in the context card or fact sheet."""
+    said = quote.lower()
+    own = {n.lower() for n in places if n} | ({home.lower()} if home else set())
+    if any(n in said for n in own if len(n) > 3):
+        return True
+    names = [n for n in NAME.findall(quote) if n not in NOT_NAMES and len(n) > 3]
+    return any(n.lower() in local for n in names)
+
+
+def opening(quote: str) -> str:
+    return " ".join(quote.lower().split()[:3])
