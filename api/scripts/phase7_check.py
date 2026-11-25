@@ -42,9 +42,9 @@ from services.analysis import analyze
 OUT_DIR = Path(__file__).resolve().parent.parent / ".cache" / "phase7_check"
 PARAMS = {"height_m": 38.4, "units": 150}  # 12 storeys
 LOT_M2 = (2500, 6000)
-# Provisional bars; Phase 9 sets real ones.
-GROUNDED_MIN = 0.5
-OPENINGS_MIN = 0.8
+# Phase 9's pass marks (services.evaluation.PASS_MARKS).
+GROUNDED_MIN = evaluation.PASS_MARKS["grounded"][1]
+OPENINGS_MIN = evaluation.PASS_MARKS["distinct_openings"][1]
 
 
 async def _lot(conn: AsyncConnection, nid: int) -> tuple[str, str]:

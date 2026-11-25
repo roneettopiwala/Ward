@@ -24,7 +24,11 @@ For every run of a batch (scripts.eval_replay), measures:
 Metrics are stored per run with slice 'all', and by where the persona comes
 from ('origin:local' = the site's neighbourhood, 'origin:nearby',
 'origin:citywide') and by model ('model:...'). Re-running replaces a run's
-metrics. Prints a table by case (each case is one area and building type).
+metrics. Prints a table by case (each case is one area and building type), the
+batch against its pass marks (services.evaluation.PASS_MARKS), and whether a
+second persona model is worth trying: yes when quotes track the project less
+than real comments do (voice_separation vs the same measure on the
+applications' own comments) or distinct openings miss their pass mark.
 """
 
 import argparse
@@ -199,6 +203,8 @@ def _run_metrics(
             "voice_separation": within - across,
             "distinct_openings": len({evaluation.opening(r["quote"]) for r in rs}) / len(rs),
             "quote_words_sd": statistics.pstdev(words),
+            "real_comment_similarity": real["similarity"],
+            "real_voice_separation": real["separation"],
         }
     }
     for key in ("origin", "model"):
@@ -256,6 +262,27 @@ async def _real(conn: AsyncConnection, application: str, nid: int) -> dict[str, 
     }
 
 
+async def _real_voices(conn: AsyncConnection, applications: list[str]) -> dict[str, dict]:
+    """How alike each application's own comments are, and how much more alike than
+    other applications' comments: the reference for voice_separation. Embedded the
+    same way as quotes."""
+    vectors = {}
+    for a in applications:
+        texts = list(
+            await conn.scalars(
+                text("SELECT text FROM comments WHERE application_number = :n"), {"n": a}
+            )
+        )
+        vectors[a] = await asyncio.to_thread(_embed, texts)
+    out = {}
+    for a, v in vectors.items():
+        others = [w for b, w in vectors.items() if b != a]
+        within = _mean_pairs(v)
+        across = float((v @ np.vstack(others).T).mean()) if others else 0.0
+        out[a] = {"similarity": within, "separation": within - across}
+    return out
+
+
 async def _store(conn: AsyncConnection, run_id: Any, metrics: dict[str, dict[str, float]]) -> None:
     await conn.execute(text("DELETE FROM eval_metrics WHERE run_id = :r"), {"r": run_id})
     await conn.execute(
@@ -287,6 +314,8 @@ def report(batch: str, cases: list[dict]) -> str:
         ("quote similarity, this project", "quote_similarity", False),
         ("  vs other projects' quotes", "quote_similarity_other_projects", False),
         ("  difference", "voice_separation", False),
+        ("  real comments: similarity", "real_comment_similarity", False),
+        ("  real comments: difference", "real_voice_separation", False),
         ("distinct openings", "distinct_openings", True),
         ("quote length SD (words)", "quote_words_sd", False),
         ("locally grounded", "grounded", True),
@@ -342,6 +371,32 @@ def report(batch: str, cases: list[dict]) -> str:
             f"  {origin:<9} {int(n):>4} reactions  stance {stats['stance_mean']:+.2f}  "
             f"crime/safety {stats['crime_rate']:.0%}  grounded {stats['grounded']:.0%}"
         )
+
+    def overall(metric: str) -> float:
+        return statistics.mean(v for c in cases for v in get(c, metric))
+
+    lines += ["", "Pass marks (mean over all runs; services.evaluation.PASS_MARKS):"]
+    for metric, (op, bar) in evaluation.PASS_MARKS.items():
+        if not any(get(c, metric) for c in cases):
+            continue
+        value = overall(metric)
+        mark = "pass" if evaluation.passes(metric, value) else "FAIL"
+        lines.append(f"  {metric:28} {value:6.3f}  {op} {bar:<5}  {mark}")
+
+    separation, real_sep = overall("voice_separation"), overall("real_voice_separation")
+    openings = overall("distinct_openings")
+    alike = openings < evaluation.PASS_MARKS["distinct_openings"][1] or separation < real_sep
+    lines += [
+        "",
+        "Second model: " + ("worth trying." if alike else "not needed."),
+        f"  Quotes about one project are {separation:.3f} more alike than quotes about other "
+        f"projects; real comments, {real_sep:.3f}. Distinct openings: {openings:.0%}.",
+        f"  Personas' quotes are more alike overall than real comments "
+        f"({overall('quote_similarity'):.2f} vs {overall('real_comment_similarity'):.2f}),",
+        "  but real comments are staff summaries of separate points, so some of that is genre.",
+        "  A second model is worth trying when quotes don't track the project as much as real",
+        "  comments do, or distinct openings fall below their pass mark.",
+    ]
     return "\n".join(lines)
 
 
@@ -392,6 +447,7 @@ async def main(batch: str | None, only: list[str] | None) -> int:
 
         by_app: dict[str, dict] = {}
         reals: dict[str, dict] = {}
+        voices = await _real_voices(conn, sorted({run["row"].application_number for run in runs}))
         for run in runs:
             r = run["row"]
             case = r.config["case"]
@@ -400,7 +456,10 @@ async def main(batch: str | None, only: list[str] | None) -> int:
             ):
                 continue
             if r.application_number not in reals:
-                reals[r.application_number] = await _real(conn, r.application_number, run["nid"])
+                reals[r.application_number] = {
+                    **await _real(conn, r.application_number, run["nid"]),
+                    **voices[r.application_number],
+                }
             others = [
                 o["vectors"]
                 for o in runs
