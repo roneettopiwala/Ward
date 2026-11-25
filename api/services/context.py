@@ -78,6 +78,17 @@ SHORTHAND = [
 ]
 
 
+class Holdout(BaseModel):
+    """What a replay must not see: a past application's own comments and the
+    application itself (Phase 9 eval). Empty for every live proposal."""
+
+    applications: list[str] = []
+    comments: list[str] = []
+
+
+NO_HOLDOUT = Holdout()
+
+
 class Development(BaseModel):
     address: str
     submitted: str
@@ -219,7 +230,7 @@ async def _people(conn: AsyncConnection, nid: int) -> list[str]:
 
 
 async def _developments(
-    conn: AsyncConnection, nid: int
+    conn: AsyncConnection, nid: int, held: list[str]
 ) -> tuple[int, dict[str, int], list[Development]]:
     counts = dict(
         (
@@ -227,9 +238,9 @@ async def _developments(
                 text(
                     "SELECT application_type, count(*) FROM applications "
                     "WHERE neighbourhood_id = :nid AND date_submitted >= :since "
-                    "GROUP BY 1 ORDER BY 2 DESC"
+                    "AND NOT application_number = ANY(:held) GROUP BY 1 ORDER BY 2 DESC"
                 ),
-                {"nid": nid, "since": DEVELOPMENTS_SINCE},
+                {"nid": nid, "since": DEVELOPMENTS_SINCE, "held": held},
             )
         ).all()
     )
@@ -240,10 +251,11 @@ async def _developments(
             SELECT address, date_submitted, status, description FROM applications
             WHERE neighbourhood_id = :nid AND date_submitted >= :since
               AND application_type = 'OZ' AND description IS NOT NULL
+              AND NOT application_number = ANY(:held)
             ORDER BY date_submitted DESC LIMIT :n
             """
         ),
-        {"nid": nid, "since": DEVELOPMENTS_SINCE, "n": RECENT_SHOWN},
+        {"nid": nid, "since": DEVELOPMENTS_SINCE, "n": RECENT_SHOWN, "held": held},
     )
     recent = [
         Development(
@@ -302,7 +314,7 @@ async def _places(conn: AsyncConnection, nid: int) -> tuple[list[str], list[str]
     return places, anchors
 
 
-async def _themes(conn: AsyncConnection, nid: int) -> tuple[list[str], int, str]:
+async def _themes(conn: AsyncConnection, nid: int, held: list[str]) -> tuple[list[str], int, str]:
     for scope, where in (
         ("this neighbourhood", "c.neighbourhood_id = :nid"),
         (
@@ -317,14 +329,14 @@ async def _themes(conn: AsyncConnection, nid: int) -> tuple[list[str], int, str]
                     WITH nb AS (SELECT geom FROM neighbourhoods WHERE id = :nid),
                     near AS (
                       SELECT c.id, c.themes FROM comments c, nb
-                      WHERE c.themes IS NOT NULL AND {where}
+                      WHERE c.themes IS NOT NULL AND {where} AND NOT c.id = ANY(:held)
                     )
                     SELECT t AS theme, count(*) AS n, (SELECT count(*) FROM near) AS total
                     FROM near, unnest(near.themes) t
                     GROUP BY t ORDER BY n DESC, t LIMIT :k
                     """
                 ),
-                {"nid": nid, "near": NEARBY_M, "k": THEMES_SHOWN},
+                {"nid": nid, "near": NEARBY_M, "k": THEMES_SHOWN, "held": held},
             )
         ).all()
         total = rows[0].total if rows else 0
@@ -333,15 +345,17 @@ async def _themes(conn: AsyncConnection, nid: int) -> tuple[list[str], int, str]
     return [], 0, ""
 
 
-async def build(conn: AsyncConnection, neighbourhood_id: int) -> ContextCard | None:
+async def build(
+    conn: AsyncConnection, neighbourhood_id: int, holdout: Holdout = NO_HOLDOUT
+) -> ContextCard | None:
     name = await conn.scalar(
         text("SELECT name FROM neighbourhoods WHERE id = :nid"), {"nid": neighbourhood_id}
     )
     if name is None:
         return None
-    total, by_type, recent = await _developments(conn, neighbourhood_id)
+    total, by_type, recent = await _developments(conn, neighbourhood_id, holdout.applications)
     places, anchors = await _places(conn, neighbourhood_id)
-    themes, n_comments, scope = await _themes(conn, neighbourhood_id)
+    themes, n_comments, scope = await _themes(conn, neighbourhood_id, holdout.comments)
     return ContextCard(
         neighbourhood_id=neighbourhood_id,
         name=name,
@@ -357,9 +371,11 @@ async def build(conn: AsyncConnection, neighbourhood_id: int) -> ContextCard | N
     )
 
 
-async def build_many(conn: AsyncConnection, ids: list[int]) -> dict[int, ContextCard]:
+async def build_many(
+    conn: AsyncConnection, ids: list[int], holdout: Holdout = NO_HOLDOUT
+) -> dict[int, ContextCard]:
     cards = {}
     for nid in dict.fromkeys(ids):
-        if card := await build(conn, nid):
+        if card := await build(conn, nid, holdout):
             cards[nid] = card
     return cards

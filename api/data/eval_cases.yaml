@@ -1,0 +1,68 @@
+# Past Toronto applications the Phase 9 eval replays. Each has residents'
+# comments in the comments table (planning staff's summaries of a community
+# consultation), held out while it is replayed.
+#
+#   application:  number in the applications table
+#   area / kind:  how the report groups results (by area, by building type)
+#   parcels:      the site, by parcel address (default: the parcel at the
+#                 application's point)
+#   prompt:       what the parser is given (default: the application's
+#                 description, shortened); the parsed parts are stored per run
+#   parts:        the parts, when the parser can't express the site (then
+#                 the prompt is only stored)
+#
+# Woburn North and Harbourfront-CityPlace are left out: Phase 7 was tuned on them.
+# Run: cd api && .venv/bin/python -m scripts.eval_replay [--runs 3] [--only ...]
+
+- application: 22 213572 WET 03 OZ
+  name: Long Branch GO station
+  area: Long Branch
+  kind: transit
+  prompt: >-
+    Redevelopment of Long Branch GO station: two station entrance buildings and
+    a surface parking lot for transit riders.
+  # Transit parts are points, so the parcel is the commuter lot, tagged with the
+  # station; most of the real comments are about its parking.
+  parts:
+    - type: parking
+      subtype: surface_lot
+      tags: [Long Branch GO station commuter lot, two station entrance buildings]
+
+- application: 20 161756 WET 02 OZ
+  name: 1455 Royal York Rd
+  area: Humber Heights-Westmount
+  kind: long-term care
+  prompt: >-
+    A 4-storey assisted living and memory care building with 94 units and
+    underground parking for visitors and staff.
+
+- application: 24 106901 WET 05 OZ
+  name: 1175-1181 Weston Rd
+  area: Mount Dennis
+  kind: mixed use
+  parcels: [1175 Weston Rd, 1177 Weston Rd, 1179 Weston Rd]
+  prompt: >-
+    A 38-storey mixed-use building with retail at grade and 382 homes above.
+
+- application: 23 184369 WET 07 OZ
+  name: Jane Finch Mall
+  area: Glenfield-Jane Heights
+  kind: residential towers
+  prompt: >-
+    Redevelop the mall site with six residential towers of 27 to 50 storeys,
+    2,730 homes in total.
+  # Parts stack bottom to top, so six towers side by side are one part.
+  parts:
+    - type: residential
+      subtype: condo_tower
+      params: {height_m: 160, units: 2730}
+      tags: [six towers of 27 to 50 storeys]
+
+- application: 23 176474 NNY 08 OZ
+  name: 21-31 Henning Ave
+  area: Yonge-Eglinton
+  kind: residential tower
+  parcels: [21 Henning Ave, 23 Henning Ave, 25 Henning Ave, 27 Henning Ave, 29 Henning Ave,
+            31 Henning Ave]
+  prompt: >-
+    A 34-storey residential building with 390 homes and 45 parking spaces.

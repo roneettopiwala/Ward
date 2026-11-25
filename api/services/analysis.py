@@ -92,8 +92,13 @@ def cache_key(proposal: ProposalInput) -> str:
 
 
 async def analyze(
-    engine: AsyncEngine, redis: Redis, proposal_id: uuid.UUID
+    engine: AsyncEngine,
+    redis: Redis,
+    proposal_id: uuid.UUID,
+    holdout: context.Holdout = context.NO_HOLDOUT,
 ) -> AsyncIterator[AnalysisEvent]:
+    """Analyse a stored proposal. `holdout` hides a past application's own comments
+    and the application itself from personas (Phase 9 replays)."""
     async with engine.connect() as conn:
         stored = await proposals.get(conn, proposal_id)
         if stored is None:
@@ -137,7 +142,7 @@ async def analyze(
                 await emit(_pros_cons_event(result))
 
             async def persona_reactions(emit: Emit) -> None:
-                await _personas(engine, proposal_id, stored.proposal, stack, sheet, emit)
+                await _personas(engine, proposal_id, stored.proposal, stack, sheet, emit, holdout)
 
             async for e in _merge(pros_cons, persona_reactions):
                 yield e
@@ -202,6 +207,7 @@ async def _personas(
     stack: Stack,
     sheet: FactSheet,
     emit: Emit,
+    holdout: context.Holdout,
 ) -> None:
     async with engine.begin() as conn:
         area = await areas.resolve(conn, proposal.geometry, stack.impact_radius_m)
@@ -226,7 +232,7 @@ async def _personas(
 
     # Context cards for the neighbourhoods personas come from, most affected first.
     async with engine.connect() as conn:
-        cards = await context.build_many(conn, list(seats))
+        cards = await context.build_many(conn, list(seats), holdout)
         await proposals.save_context(conn, proposal_id, [c.model_dump() for c in cards.values()])
     await emit(_context_event(list(cards.values())))
 
@@ -277,7 +283,7 @@ async def _personas(
         impacts = await impact.compute(
             conn, chosen, proposal.geometry, proposal.replaces, stack.impact_radius_m
         )
-        references = await retrieval.for_personas(conn, chosen, sheet)
+        references = await retrieval.for_personas(conn, chosen, sheet, holdout)
         await proposals.clear_reactions(conn, proposal_id)
         await emit(AnalysisEvent(event="personas", data={"total": len(chosen)}))
         done: list[reactions.Reaction] = []
