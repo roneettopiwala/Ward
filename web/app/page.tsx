@@ -11,8 +11,6 @@ export default function Home() {
       <header className="absolute left-4 top-4 z-10 flex h-12 items-center gap-3 rounded-panel border border-border bg-surface px-4">
         <Box className="size-5" strokeWidth={1.5} />
         <span className="font-semibold">Ward</span>
-        <span className="h-4 w-px bg-border-strong" />
-        <span className="font-mono text-xs text-fg-muted">Toronto</span>
       </header>
 
       <Toolbar />
