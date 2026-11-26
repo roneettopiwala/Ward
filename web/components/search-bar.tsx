@@ -98,7 +98,7 @@ export default function SearchBar({ map }: { map: MapLibreMap }) {
 
 
   return (
-    <div className="absolute left-[212px] top-4 z-20 w-[320px] max-w-[calc(100vw-228px)]">
+    <div className="absolute left-[132px] top-4 z-20 w-[320px] max-w-[calc(100vw-148px)]">
       <div className="flex h-12 items-center gap-2 rounded-panel border border-border bg-surface px-3 focus-within:border-border-strong">
         <Search className="size-4 shrink-0 text-fg-subtle" />
         <input
