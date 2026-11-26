@@ -1,7 +1,7 @@
 "use client";
 
 import { MapPin, Minus, PanelRightClose, PanelRightOpen, Pencil, Plus, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { analyzeProposal } from "@/lib/analysis";
 import { useMapStore } from "@/lib/store";
@@ -420,17 +420,37 @@ function Area({ card, open }: { card: ContextCard; open: boolean }) {
   );
 }
 
+// Collapsing morphs the panel into the card: its visible area shrinks to the
+// card's rectangle in the top right (and grows back out of it on expand).
+const CARD_WIDTH = 300;
+const MORPH_MS = 260;
+const EASING = "cubic-bezier(0.4, 0, 0.2, 1)";
+const FULL_CLIP = "inset(0px 0px 0px 0px round 10px)";
+
+function reducedMotion(): boolean {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+/** A clip showing only the top-right card-sized corner of the panel. */
+function cardClip(panel: HTMLElement, cardHeight: number): string {
+  const right = Math.max(panel.offsetWidth - CARD_WIDTH, 0);
+  const bottom = Math.max(panel.offsetHeight - cardHeight, 0);
+  return `inset(0px 0px ${bottom}px ${right}px round 10px)`;
+}
+
 /** The results panel folded to a small card, so the map is clear: what's open and how it's landing. */
 function CollapsedResults({
   analysis,
   title,
   onExpand,
   onClose,
+  cardRef,
 }: {
   analysis: Analysis;
   title: string;
   onExpand: () => void;
   onClose: () => void;
+  cardRef: React.RefObject<HTMLElement | null>;
 }) {
   const { personas = [], sentiment, pros, cons, status } = analysis;
   const s = shares(personas, sentiment);
@@ -440,6 +460,7 @@ function CollapsedResults({
     .join(" · ");
   return (
     <aside
+      ref={cardRef}
       aria-label="Proposal results (collapsed)"
       className="absolute right-4 top-4 z-20 w-[300px] max-w-[calc(100vw-32px)] rounded-panel border border-border bg-surface shadow-2xl shadow-black/40"
     >
@@ -508,6 +529,44 @@ export default function ResultsPanel() {
   const drawing = useMapStore((s) => s.tool !== "select");
   const [tab, setTab] = useState<Tab>("summary");
   const [collapsed, setCollapsed] = useState(false);
+  const panelRef = useRef<HTMLElement>(null);
+  const cardRef = useRef<HTMLElement>(null);
+  const cardHeight = useRef(130);
+  const wasCollapsed = useRef(false);
+
+  const collapse = () => {
+    const panel = panelRef.current;
+    if (!panel || reducedMotion()) {
+      setCollapsed(true);
+      return;
+    }
+    const shrink = panel.animate([{ clipPath: FULL_CLIP }, { clipPath: cardClip(panel, cardHeight.current) }], {
+      duration: MORPH_MS,
+      easing: EASING,
+      fill: "forwards",
+    });
+    shrink.onfinish = () => setCollapsed(true);
+  };
+
+  // Fade the card in where the panel shrank to; grow the panel back out of it.
+  useLayoutEffect(() => {
+    if (collapsed) {
+      wasCollapsed.current = true;
+      const card = cardRef.current;
+      if (!card) return;
+      cardHeight.current = card.offsetHeight;
+      if (!reducedMotion()) card.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 140, easing: "ease-out" });
+      return;
+    }
+    const panel = panelRef.current;
+    if (panel && wasCollapsed.current && !reducedMotion()) {
+      panel.animate([{ clipPath: cardClip(panel, cardHeight.current) }, { clipPath: FULL_CLIP }], {
+        duration: MORPH_MS,
+        easing: EASING,
+      });
+    }
+    wasCollapsed.current = false;
+  }, [collapsed]);
 
   // A pin clicked on the map opens its card.
   const [seenFocus, setSeenFocus] = useState(focused);
@@ -540,6 +599,7 @@ export default function ResultsPanel() {
         title={stackLabel(proposal.parts, types)}
         onExpand={() => setCollapsed(false)}
         onClose={closePanel}
+        cardRef={cardRef}
       />
     );
   }
@@ -555,6 +615,7 @@ export default function ResultsPanel() {
 
   return (
     <aside
+      ref={panelRef}
       aria-label="Proposal results"
       aria-busy={working}
       className="absolute bottom-4 right-4 top-4 z-20 flex w-[400px] max-w-[calc(100vw-32px)] flex-col rounded-panel border border-border bg-surface shadow-2xl shadow-black/40"
@@ -577,7 +638,7 @@ export default function ResultsPanel() {
               type="button"
               aria-label="Collapse results"
               title="Collapse to see the map"
-              onClick={() => setCollapsed(true)}
+              onClick={collapse}
               className="rounded-control p-1 text-fg-muted hover:bg-surface-raised hover:text-fg"
             >
               <PanelRightClose className="size-4" />
