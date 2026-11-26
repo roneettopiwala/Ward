@@ -24,6 +24,7 @@ import httpx
 import pandas as pd
 from sqlalchemy import Engine, text
 
+from .. import shapes
 from ..cache import cached
 from ..config import CACHE_DIR, WGS84
 from ..db import upsert
@@ -188,4 +189,5 @@ def ingest(eng: Engine) -> int:
             )
         ).rowcount
     log.info("landmarks: %d outside the city dropped", outside)
+    log.info("landmarks: %d stadiums added to buildings", shapes.add_stadiums(eng))
     return n - outside

@@ -20,6 +20,7 @@ from pathlib import Path
 
 import psycopg
 
+from . import shapes
 from .config import DATABASE_URL, ROOT
 
 log = logging.getLogger("ward_pipeline.tiles")
@@ -30,6 +31,7 @@ OUT_DIR = ROOT.parent / "web" / "public" / "tiles"
 @dataclass(frozen=True)
 class Layer:
     table: str
+    """A table, or a subquery with an alias."""
     # Property name -> SQL expression.
     props: dict[str, str]
     minzoom: int
@@ -41,8 +43,14 @@ class Layer:
 # maxzoom up, every feature is present (MapLibre overzooms past maxzoom).
 LAYERS: dict[str, Layer] = {
     "buildings": Layer(
-        "buildings",
-        {"fid": "fid", "height": "round(height_m::numeric, 1)", "use": "use", "name": "name"},
+        shapes.buildings_sql(),
+        {
+            "fid": "fid",
+            "height": "round(height_m::numeric, 1)",
+            "base": "round(base_m::numeric, 1)",
+            "use": "use",
+            "name": "name",
+        },
         12,
         15,
         ["--drop-densest-as-needed", "--simplify-only-low-zooms"],

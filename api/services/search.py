@@ -64,7 +64,12 @@ SOURCES = {
         SELECT name, NULL, fid, geom FROM parks
         WHERE name IS NOT NULL AND (lower(name) LIKE '%' || :q || '%' OR lower(name) % :q)""",
     "landmark": """
-        SELECT name, replace(kind, '_', ' '), NULL, geom FROM landmarks
+        SELECT name, replace(kind, '_', ' '),
+               -- The building it is, when there is one, so the map can select it.
+               (SELECT b.fid FROM buildings b
+                WHERE b.name = landmarks.name AND ST_Intersects(b.geom, landmarks.geom) LIMIT 1),
+               geom
+        FROM landmarks
         WHERE name IS NOT NULL AND kind IS DISTINCT FROM 'bicycle_rental' AND
           (lower(name) LIKE '%' || :q || '%' OR lower(name) % :q)""",
     "place": """
