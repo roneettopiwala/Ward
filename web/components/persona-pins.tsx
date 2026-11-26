@@ -57,7 +57,7 @@ export default function PersonaPins({ map }: { map: MapLibreMap }) {
 
   return (
     <>
-      <div className="pointer-events-none absolute left-[212px] top-4 z-10 flex h-12 items-center gap-3 rounded-panel border border-border bg-surface/90 px-4 backdrop-blur">
+      <div className="pointer-events-none absolute left-[212px] top-[72px] z-10 flex h-12 items-center gap-3 rounded-panel border border-border bg-surface/90 px-4 backdrop-blur">
         <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-fg-subtle">Persona pins</span>
         {LEGEND.map((l) => (
           <span key={l.label} className="flex items-center gap-1.5 text-xs text-fg-muted">

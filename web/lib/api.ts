@@ -395,3 +395,24 @@ export function streamAnalysis(serverId: string, on: AnalysisHandlers): () => vo
     source.close();
   };
 }
+
+export type SearchKind = "address" | "neighbourhood" | "park" | "landmark" | "place" | "street" | "transit";
+
+export type SearchResult = {
+  label: string;
+  kind: SearchKind;
+  /** What it is, when the kind alone doesn't say ("cafe", "subway"). */
+  detail: string | null;
+  /** A feature the map can select. */
+  fid: Fid | null;
+  center: [number, number];
+  /** West, south, east, north. */
+  bbox: [number, number, number, number] | null;
+};
+
+/** Addresses and named places matching what was typed, best first. */
+export async function searchPlaces(q: string, signal?: AbortSignal): Promise<SearchResult[]> {
+  const res = await fetch(`${API_URL}/search?q=${encodeURIComponent(q)}`, { signal });
+  if (!res.ok) throw new Error(`search: HTTP ${res.status}`);
+  return (await res.json()) as SearchResult[];
+}
