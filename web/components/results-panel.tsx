@@ -1,9 +1,10 @@
 "use client";
 
-import { MapPin, Minus, PanelRightClose, PanelRightOpen, Pencil, Plus, X } from "lucide-react";
+import { MapPin, Minus, PanelRightClose, Pencil, Plus, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { analyzeProposal } from "@/lib/analysis";
+import { CARD_HEIGHT, CARD_WIDTH, cardTop, shares } from "@/lib/changes";
 import { useMapStore } from "@/lib/store";
 import { catalogMap, stackLabel, stackSummary } from "@/lib/parts";
 import type { Analysis, ContextCard, Fact, PersonaCard, ProCon, Sentiment, Stance } from "@/lib/types";
@@ -71,14 +72,6 @@ function Skeleton({ rows }: { rows: number }) {
       ))}
     </ul>
   );
-}
-
-/** Shares by stance: the server's final numbers, or a live count while cards stream in. */
-function shares(cards: PersonaCard[], sentiment: Sentiment | undefined) {
-  if (sentiment) return sentiment;
-  const n = cards.length || 1;
-  const count = (s: Stance) => cards.filter((c) => c.stanceLabel === s).length / n;
-  return { support: count("supports"), neutral: count("neutral"), oppose: count("opposes") };
 }
 
 /** "+6" / "−4" in percentage points against the previous version. */
@@ -420,9 +413,8 @@ function Area({ card, open }: { card: ContextCard; open: boolean }) {
   );
 }
 
-// Collapsing morphs the panel into the card: its visible area shrinks to the
-// card's rectangle in the top right (and grows back out of it on expand).
-const CARD_WIDTH = 300;
+// Collapsing (or closing) folds the panel into its change's card in the stack:
+// its visible area shrinks to that card's slot, and grows back out of it on expand.
 const MORPH_MS = 260;
 const EASING = "cubic-bezier(0.4, 0, 0.2, 1)";
 const FULL_CLIP = "inset(0px 0px 0px 0px round 10px)";
@@ -431,87 +423,12 @@ function reducedMotion(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-/** A clip showing only the top-right card-sized corner of the panel. */
-function cardClip(panel: HTMLElement, cardHeight: number): string {
+/** A clip showing only the part of the panel where the change's card sits. */
+function cardClip(panel: HTMLElement, index: number): string {
+  const top = Math.min(cardTop(index), Math.max(panel.offsetHeight - CARD_HEIGHT, 0));
   const right = Math.max(panel.offsetWidth - CARD_WIDTH, 0);
-  const bottom = Math.max(panel.offsetHeight - cardHeight, 0);
-  return `inset(0px 0px ${bottom}px ${right}px round 10px)`;
-}
-
-/** The results panel folded to a small card, so the map is clear: what's open and how it's landing. */
-function CollapsedResults({
-  analysis,
-  title,
-  onExpand,
-  onClose,
-  cardRef,
-}: {
-  analysis: Analysis;
-  title: string;
-  onExpand: () => void;
-  onClose: () => void;
-  cardRef: React.RefObject<HTMLElement | null>;
-}) {
-  const { personas = [], sentiment, pros, cons, status } = analysis;
-  const s = shares(personas, sentiment);
-  const working = status !== "done" && status !== "error";
-  const counts = [pros && `${pros.length} pros`, cons && `${cons.length} cons`, personas.length && `${personas.length} people`]
-    .filter(Boolean)
-    .join(" · ");
-  return (
-    <aside
-      ref={cardRef}
-      aria-label="Proposal results (collapsed)"
-      className="absolute right-4 top-4 z-20 w-[300px] max-w-[calc(100vw-32px)] rounded-panel border border-border bg-surface shadow-2xl shadow-black/40"
-    >
-      <div className="flex items-center justify-between gap-2 px-4 pt-3">
-        <p className="flex min-w-0 items-center gap-2 truncate font-mono text-[10px] uppercase tracking-[0.14em] text-fg-subtle">
-          <span
-            className={`size-2 shrink-0 rounded-full ${
-              status === "error" ? "bg-oppose" : working ? "animate-pulse bg-accent" : "bg-accent"
-            }`}
-          />
-          {statusText(analysis)}
-        </p>
-        <div className="flex shrink-0">
-          <button
-            type="button"
-            aria-label="Expand results"
-            title="Expand results"
-            onClick={onExpand}
-            className="rounded-control p-1 text-fg-muted hover:bg-surface-raised hover:text-fg"
-          >
-            <PanelRightOpen className="size-4" />
-          </button>
-          <button
-            type="button"
-            aria-label="Close results"
-            onClick={onClose}
-            className="rounded-control p-1 text-fg-muted hover:bg-surface-raised hover:text-fg"
-          >
-            <X className="size-4" />
-          </button>
-        </div>
-      </div>
-      <button type="button" onClick={onExpand} className="block w-full px-4 pb-3 pt-1 text-left">
-        <span className="block truncate font-semibold">{title}</span>
-        {personas.length > 0 && (
-          <>
-            <span className="mt-2 flex h-1.5 gap-0.5 overflow-hidden rounded-full bg-surface-raised">
-              <span className="bg-support" style={{ width: `${s.support * 100}%` }} />
-              <span className="bg-neutral" style={{ width: `${s.neutral * 100}%` }} />
-              <span className="bg-oppose" style={{ width: `${s.oppose * 100}%` }} />
-            </span>
-            <span className="mt-1.5 block text-xs text-fg-muted">
-              <span className="font-semibold text-fg">{percent(s.support)}</span> support ·{" "}
-              <span className="font-semibold text-fg">{percent(s.oppose)}</span> oppose
-            </span>
-          </>
-        )}
-        {counts && <span className="mt-1 block text-xs text-fg-subtle">{counts}</span>}
-      </button>
-    </aside>
-  );
+  const bottom = Math.max(panel.offsetHeight - top - CARD_HEIGHT, 0);
+  return `inset(${top}px 0px ${bottom}px ${right}px round 10px)`;
 }
 
 /** The results side panel for the open proposal: sentiment, pros and cons, personas and facts. */
@@ -528,61 +445,48 @@ export default function ResultsPanel() {
   const closePanel = useMapStore((s) => s.closePanel);
   const drawing = useMapStore((s) => s.tool !== "select");
   const [tab, setTab] = useState<Tab>("summary");
-  const [collapsed, setCollapsed] = useState(false);
+  const collapsed = useMapStore((s) => s.panelCollapsed);
+  const setPanelCollapsed = useMapStore((s) => s.setPanelCollapsed);
+  const index = useMapStore((s) => s.proposals.findIndex((p) => p.id === s.activeProposal));
   const panelRef = useRef<HTMLElement>(null);
-  const cardRef = useRef<HTMLElement>(null);
-  const cardHeight = useRef(130);
   const wasCollapsed = useRef(false);
 
-  const collapse = () => {
+  /** Shrink into the change's card, then collapse or close. */
+  const fold = (then: () => void) => {
     const panel = panelRef.current;
     if (!panel || reducedMotion()) {
-      setCollapsed(true);
+      then();
       return;
     }
-    const shrink = panel.animate([{ clipPath: FULL_CLIP }, { clipPath: cardClip(panel, cardHeight.current) }], {
+    const shrink = panel.animate([{ clipPath: FULL_CLIP }, { clipPath: cardClip(panel, index) }], {
       duration: MORPH_MS,
       easing: EASING,
       fill: "forwards",
     });
-    shrink.onfinish = () => setCollapsed(true);
+    shrink.onfinish = then;
   };
 
-  // Fade the card in where the panel shrank to; grow the panel back out of it.
+  // Opened from its collapsed card: grow back out of it.
   useLayoutEffect(() => {
     if (collapsed) {
       wasCollapsed.current = true;
-      const card = cardRef.current;
-      if (!card) return;
-      cardHeight.current = card.offsetHeight;
-      if (!reducedMotion()) card.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 140, easing: "ease-out" });
       return;
     }
     const panel = panelRef.current;
     if (panel && wasCollapsed.current && !reducedMotion()) {
-      panel.animate([{ clipPath: cardClip(panel, cardHeight.current) }, { clipPath: FULL_CLIP }], {
+      panel.animate([{ clipPath: cardClip(panel, index) }, { clipPath: FULL_CLIP }], {
         duration: MORPH_MS,
         easing: EASING,
       });
     }
     wasCollapsed.current = false;
-  }, [collapsed]);
+  }, [collapsed, index]);
 
   // A pin clicked on the map opens its card.
   const [seenFocus, setSeenFocus] = useState(focused);
   if (focused !== seenFocus) {
     setSeenFocus(focused);
-    if (focused) {
-      setTab("personas");
-      setCollapsed(false);
-    }
-  }
-
-  // Another proposal opens expanded.
-  const [seenProposal, setSeenProposal] = useState(proposal?.id);
-  if (proposal?.id !== seenProposal) {
-    setSeenProposal(proposal?.id);
-    setCollapsed(false);
+    if (focused) setTab("personas");
   }
 
   // The preview card (or the drawing panel) takes this place.
@@ -592,17 +496,8 @@ export default function ResultsPanel() {
     parentAnalysis?.sentiment && proposal.version > 1
       ? { version: proposal.version - 1, sentiment: parentAnalysis.sentiment }
       : undefined;
-  if (collapsed) {
-    return (
-      <CollapsedResults
-        analysis={analysis}
-        title={stackLabel(proposal.parts, types)}
-        onExpand={() => setCollapsed(false)}
-        onClose={closePanel}
-        cardRef={cardRef}
-      />
-    );
-  }
+  // Folded into the stack of change cards (components/changes-stack.tsx).
+  if (collapsed) return null;
   const { status, factSheet, context = [], pros, cons, personas = [], sentiment } = analysis;
   const facts = new Map(factSheet?.facts.map((f) => [f.id, f]));
   const working = status !== "done" && status !== "error";
@@ -638,7 +533,7 @@ export default function ResultsPanel() {
               type="button"
               aria-label="Collapse results"
               title="Collapse to see the map"
-              onClick={collapse}
+              onClick={() => fold(() => setPanelCollapsed(true))}
               className="rounded-control p-1 text-fg-muted hover:bg-surface-raised hover:text-fg"
             >
               <PanelRightClose className="size-4" />
@@ -646,7 +541,7 @@ export default function ResultsPanel() {
             <button
               type="button"
               aria-label="Close results"
-              onClick={closePanel}
+              onClick={() => fold(closePanel)}
               className="rounded-control p-1 text-fg-muted hover:bg-surface-raised hover:text-fg"
             >
               <X className="size-4" />
