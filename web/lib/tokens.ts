@@ -29,6 +29,7 @@ export type MapTokens = {
   proposalTransit: string;
   accent: string;
   bg: string;
+  fg: string;
   support: string;
   neutral: string;
   oppose: string;
@@ -63,6 +64,7 @@ const cssVars: Record<keyof MapTokens, string> = {
   proposalTransit: "--color-map-proposal-transit",
   accent: "--color-accent",
   bg: "--color-bg",
+  fg: "--color-fg",
   support: "--color-support",
   neutral: "--color-neutral",
   oppose: "--color-oppose",

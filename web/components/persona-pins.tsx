@@ -48,7 +48,7 @@ export default function PersonaPins({ map }: { map: MapLibreMap }) {
       .getState()
       .analyses[useMapStore.getState().activeProposal ?? ""]?.personas?.find((c) => c.persona.id === focused)?.pin;
     // Keep the focused pin in view, clear of the results panel on the right.
-    if (pin) map.easeTo({ center: pin, padding: { right: 420, left: 0, top: 0, bottom: 0 }, duration: 600 });
+    if (pin) map.easeTo({ center: pin, padding: { right: 480, left: 0, top: 0, bottom: 0 }, duration: 600 });
   }, [map, focused]);
 
   if (!cards?.length) return null;

@@ -8,8 +8,11 @@ import { useEffect, useRef, useState } from "react";
 
 import { fetchCatalog } from "@/lib/api";
 import { HIDEABLE_LAYERS, HIT_LAYERS, notHidden, setSelectedState } from "@/lib/city-layers";
+import { changesCollection, flyToProposal } from "@/lib/changes";
 import {
   buildStyle,
+  CHANGE_MARKERS_LAYER,
+  CHANGES_SOURCE,
   CORNER_IMAGE,
   cornerImage,
   cornerPoints,
@@ -39,6 +42,7 @@ import ProposalLegend from "./proposal-legend";
 import PersonaPins from "./persona-pins";
 import PreviewCard from "./preview-card";
 import PromptBar from "./prompt-bar";
+import ChangesStack from "./changes-stack";
 import ResultsPanel from "./results-panel";
 import SearchBar from "./search-bar";
 import SelectionCard from "./selection-card";
@@ -129,11 +133,23 @@ export default function MapView() {
         if (controller?.handleClick(e)) return;
         // A persona pin opens that persona's card instead of selecting a building.
         const pin = m.queryRenderedFeatures(e.point, { layers: [PERSONA_PINS_LAYER] })[0];
-        if (pin) useMapStore.getState().focusPersona(String(pin.properties.id));
-        else void selectAt(m, e.point);
+        if (pin) {
+          useMapStore.getState().focusPersona(String(pin.properties.id));
+          return;
+        }
+        // A change's marker opens its results.
+        const marker = m.queryRenderedFeatures(e.point, { layers: [CHANGE_MARKERS_LAYER] })[0];
+        const { proposals, openProposal } = useMapStore.getState();
+        const proposal = marker && proposals.find((p) => p.id === marker.properties.id);
+        if (proposal) {
+          openProposal(proposal.id);
+          flyToProposal(m, proposal);
+          return;
+        }
+        void selectAt(m, e.point);
       });
       const drawing = () => useMapStore.getState().tool !== "select";
-      for (const layer of HIT_LAYERS) {
+      for (const layer of [...HIT_LAYERS, CHANGE_MARKERS_LAYER]) {
         m.on("mouseenter", layer, () => !drawing() && (m.getCanvas().style.cursor = "pointer"));
         m.on("mouseleave", layer, () => !drawing() && (m.getCanvas().style.cursor = ""));
       }
@@ -208,6 +224,10 @@ export default function MapView() {
         );
       }
 
+      if (state.proposals !== prev?.proposals || state.activeProposal !== prev?.activeProposal) {
+        source(CHANGES_SOURCE)?.setData(changesCollection(state.proposals, state.activeProposal));
+      }
+
       const cards = (s: State | undefined) =>
         s?.activeProposal ? s.analyses[s.activeProposal]?.personas : undefined;
       if (cards(state) !== cards(prev) || state.focusedPersona !== prev?.focusedPersona) {
@@ -231,6 +251,7 @@ export default function MapView() {
           <ProposalLegend />
           <PersonaPins map={map} />
           <ResultsPanel />
+          <ChangesStack map={map} />
           <PreviewCard />
           <PromptBar />
           {drawController && <DrawPanel controller={drawController} />}

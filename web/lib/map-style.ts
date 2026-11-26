@@ -16,6 +16,8 @@ export const PROPOSALS_SOURCE = "proposals";
 export const IMPACT_SOURCE = "impact";
 export const PERSONAS_SOURCE = "personas";
 export const PERSONA_PINS_LAYER = "persona-pins";
+export const CHANGES_SOURCE = "changes";
+export const CHANGE_MARKERS_LAYER = "change-markers";
 export const CORNER_IMAGE = "corner-handle";
 /** A line or lot being drawn, and its waypoints or point. */
 export const DRAW_LINE_SOURCE = "draw-line";
@@ -49,6 +51,7 @@ export function buildStyle(t: MapTokens, origin: string): StyleSpecification {
       [PROPOSALS_SOURCE]: { type: "geojson", data: empty },
       [IMPACT_SOURCE]: { type: "geojson", data: empty },
       [PERSONAS_SOURCE]: { type: "geojson", data: empty },
+      [CHANGES_SOURCE]: { type: "geojson", data: empty },
       [DRAW_LINE_SOURCE]: { type: "geojson", data: empty },
       [DRAW_POINTS_SOURCE]: { type: "geojson", data: empty },
     },
@@ -167,6 +170,19 @@ export function buildStyle(t: MapTokens, origin: string): StyleSpecification {
         layout: { "icon-image": CORNER_IMAGE, "icon-allow-overlap": true },
       },
       ...labelLayers(t),
+      // A marker on each change, matching its card in the stack.
+      {
+        id: CHANGE_MARKERS_LAYER,
+        type: "circle",
+        source: CHANGES_SOURCE,
+        paint: {
+          "circle-color": t.accent,
+          "circle-radius": ["case", ["get", "active"], 8, 6],
+          "circle-stroke-color": ["case", ["get", "active"], t.fg, t.bg],
+          "circle-stroke-width": ["case", ["get", "active"], 2.5, 1.5],
+          "circle-pitch-alignment": "viewport",
+        },
+      },
       {
         id: PERSONA_PINS_LAYER,
         type: "circle",

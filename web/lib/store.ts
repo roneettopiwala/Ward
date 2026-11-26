@@ -81,6 +81,8 @@ type MapState = Edits & {
   /** Analysis per proposal id, and the one the results panel shows. */
   analyses: Record<string, Analysis>;
   activeProposal: string | null;
+  /** The open proposal's panel is folded into the stack of change cards. */
+  panelCollapsed: boolean;
   /** The persona picked from a map pin or card, highlighted in both. */
   focusedPersona: string | null;
   /** Text in the prompt bar (set from outside by "Edit prompt"). */
@@ -104,6 +106,9 @@ type MapState = Edits & {
   commitDraft: () => Proposal | null;
   updateAnalysis: (proposalId: string, patch: Partial<Analysis>) => void;
   closePanel: () => void;
+  /** Open a change's results panel (from its card or map marker). */
+  openProposal: (proposalId: string) => void;
+  setPanelCollapsed: (collapsed: boolean) => void;
   focusPersona: (personaId: string | null) => void;
   setPromptText: (text: string) => void;
   undo: () => void;
@@ -133,6 +138,7 @@ export const useMapStore = create<MapState>()((set, get) => {
     draft: null,
     analyses: {},
     activeProposal: null,
+    panelCollapsed: false,
     focusedPersona: null,
     promptText: "",
     tool: "select",
@@ -251,6 +257,7 @@ export const useMapStore = create<MapState>()((set, get) => {
         draft: null,
         analyses: { ...s.analyses, [proposal.id]: { status: "creating" } },
         activeProposal: proposal.id,
+        panelCollapsed: false,
         focusedPersona: null,
       });
       return proposal;
@@ -261,9 +268,23 @@ export const useMapStore = create<MapState>()((set, get) => {
         analyses: { ...s.analyses, [proposalId]: { ...s.analyses[proposalId], ...patch } },
       })),
 
-    closePanel: () => set({ activeProposal: null, focusedPersona: null, draft: null }),
+    closePanel: () => set({ activeProposal: null, panelCollapsed: false, focusedPersona: null, draft: null }),
 
-    focusPersona: (focusedPersona) => set({ focusedPersona }),
+    openProposal: (proposalId) =>
+      set({
+        activeProposal: proposalId,
+        panelCollapsed: false,
+        focusedPersona: null,
+        draft: null,
+        selected: null,
+        alsoHere: [],
+      }),
+
+    setPanelCollapsed: (panelCollapsed) => set({ panelCollapsed }),
+
+    // A persona picked on the map opens the panel to show its card.
+    focusPersona: (focusedPersona) =>
+      set((s) => ({ focusedPersona, panelCollapsed: focusedPersona ? false : s.panelCollapsed })),
 
     setPromptText: (promptText) => set({ promptText }),
 
