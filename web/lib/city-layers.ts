@@ -159,6 +159,8 @@ export function buildingsLayer(t: MapTokens, hidden: Fid[]): LayerSpecification 
     paint: {
       "fill-extrusion-color": ["case", isSelected, t.buildingSelected, t.building],
       "fill-extrusion-height": ["coalesce", ["get", "height"], DEFAULT_HEIGHT_M],
+      // Pieces of a stacked landmark (pipeline/ward_pipeline/shapes.py) start above the ground.
+      "fill-extrusion-base": ["coalesce", ["get", "base"], 0],
       "fill-extrusion-opacity": 1,
     },
   };
