@@ -85,11 +85,24 @@ export const INITIAL_VIEW = {
 
 let pmtilesRegistered = false;
 
-export default function MapView() {
+export type MapViewProps = {
+  /** Where the map opens; downtown when not given. */
+  initialView?: { center: [number, number]; zoom: number; pitch?: number; bearing?: number };
+  /** Called when the map stops moving, e.g. to save the view with the session. */
+  onViewChange?: (view: { center: [number, number]; zoom: number; pitch: number; bearing: number }) => void;
+};
+
+export default function MapView({ initialView, onViewChange }: MapViewProps = {}) {
   const container = useRef<HTMLDivElement>(null);
   const tokens = useRef<MapTokens | null>(null);
   const [map, setMap] = useState<MapLibreMap | null>(null);
   const [drawController, setDrawController] = useState<DrawController | null>(null);
+  // The map is made once: it opens at the first view given, and reads the latest callback when it moves.
+  const startView = useRef(initialView);
+  const viewChange = useRef(onViewChange);
+  useEffect(() => {
+    viewChange.current = onViewChange;
+  }, [onViewChange]);
 
   useEffect(() => {
     fetchCatalog()
@@ -115,6 +128,7 @@ export default function MapView() {
         container: container.current,
         style: buildStyle(t, window.location.origin),
         ...INITIAL_VIEW,
+        ...startView.current,
         maxPitch: 70,
         attributionControl: false,
       });
@@ -127,6 +141,10 @@ export default function MapView() {
         setMap(m);
       });
       m.on("remove", () => controller?.dispose());
+      m.on("moveend", () => {
+        const c = m.getCenter();
+        viewChange.current?.({ center: [c.lng, c.lat], zoom: m.getZoom(), pitch: m.getPitch(), bearing: m.getBearing() });
+      });
       m.on("dblclick", (e: MapMouseEvent) => controller?.handleDoubleClick(e));
       m.on("click", (e: MapMouseEvent) => {
         // While drawing, clicks belong to the shape.

@@ -416,3 +416,12 @@ export async function searchPlaces(q: string, signal?: AbortSignal): Promise<Sea
   if (!res.ok) throw new Error(`search: HTTP ${res.status}`);
   return (await res.json()) as SearchResult[];
 }
+
+export type Stats = { neighbourhoods: number; parcels: number; comments: number; themes: number };
+
+/** Counts of what Ward knows, for the main menu. */
+export async function fetchStats(): Promise<Stats> {
+  const res = await fetch(`${API_URL}/stats`);
+  if (!res.ok) throw new Error(`stats: HTTP ${res.status}`);
+  return (await res.json()) as Stats;
+}
