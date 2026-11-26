@@ -513,7 +513,7 @@ export default function ResultsPanel() {
       ref={panelRef}
       aria-label="Proposal results"
       aria-busy={working}
-      className="absolute bottom-4 right-4 top-4 z-20 flex w-[400px] max-w-[calc(100vw-32px)] flex-col rounded-panel border border-border bg-surface shadow-2xl shadow-black/40"
+      className="absolute bottom-4 right-4 top-4 z-20 flex w-[460px] max-w-[calc(100vw-32px)] flex-col rounded-panel border border-border bg-surface shadow-2xl shadow-black/40"
     >
       <header className="border-b border-border p-5 pb-4">
         <div className="flex items-center justify-between">

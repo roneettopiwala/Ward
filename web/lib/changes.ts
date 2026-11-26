@@ -6,7 +6,7 @@ import type { Map as MapLibreMap } from "maplibre-gl";
 import type { PersonaCard, Proposal, Sentiment, Stance } from "./types";
 
 /** Room the map leaves for the results panel on the right when it flies to a change. */
-export const PANEL_PADDING = { top: 80, bottom: 120, left: 80, right: 440 };
+export const PANEL_PADDING = { top: 80, bottom: 120, left: 80, right: 500 };
 const MAX_ZOOM = 17;
 
 /** Fly the map to a change's site, clear of the results panel. */
