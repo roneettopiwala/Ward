@@ -137,7 +137,7 @@ export default function MapView() {
           useMapStore.getState().focusPersona(String(pin.properties.id));
           return;
         }
-        // A change's number opens its results.
+        // A change's marker opens its results.
         const marker = m.queryRenderedFeatures(e.point, { layers: [CHANGE_MARKERS_LAYER] })[0];
         const { proposals, openProposal } = useMapStore.getState();
         const proposal = marker && proposals.find((p) => p.id === marker.properties.id);

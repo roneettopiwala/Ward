@@ -21,13 +21,13 @@ export function flyToProposal(map: MapLibreMap, proposal: Proposal): void {
   });
 }
 
-/** A numbered marker per change (1, 2, 3 in the order they were made). */
+/** A marker per change, at a point on its site. */
 export function changesCollection(proposals: Proposal[], active: string | null): FeatureCollection {
   return {
     type: "FeatureCollection",
-    features: proposals.map((p, i) => ({
+    features: proposals.map((p) => ({
       ...pointOnFeature(p.geometry),
-      properties: { id: p.id, n: i + 1, active: p.id === active },
+      properties: { id: p.id, active: p.id === active },
     })),
   };
 }

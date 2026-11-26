@@ -10,8 +10,8 @@ import { useMapStore } from "@/lib/store";
 const percent = (share: number) => `${Math.round(share * 100)}%`;
 
 /**
- * Every change made this session as a numbered card, top right, matching the
- * numbers on the map. Shown while no results panel is open (or it's
+ * Every change made this session as a card, top right, each with a marker on
+ * the map. Shown while no results panel is open (or it's
  * collapsed); a card opens its change's panel and flies the map there.
  */
 export default function ChangesStack({ map }: { map: MapLibreMap }) {
@@ -48,7 +48,7 @@ export default function ChangesStack({ map }: { map: MapLibreMap }) {
       >
         Your changes · {proposals.length}
       </p>
-      {proposals.map((p, i) => {
+      {proposals.map((p) => {
         const analysis = analyses[p.id];
         const cards = analysis?.personas ?? [];
         const s = shares(cards, analysis?.sentiment);
@@ -58,7 +58,7 @@ export default function ChangesStack({ map }: { map: MapLibreMap }) {
           <button
             key={p.id}
             type="button"
-            aria-label={`Open change ${i + 1}: ${stackLabel(p.parts, types)}`}
+            aria-label={`Open results: ${stackLabel(p.parts, types)}`}
             onClick={() => {
               if (isActive) setPanelCollapsed(false);
               else openProposal(p.id);
@@ -70,9 +70,6 @@ export default function ChangesStack({ map }: { map: MapLibreMap }) {
             }`}
           >
             <span className="flex w-full items-center gap-2.5">
-              <span className="flex size-[22px] shrink-0 items-center justify-center rounded-full bg-accent font-mono text-[11px] font-semibold text-bg">
-                {i + 1}
-              </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-semibold">{stackLabel(p.parts, types)}</span>
                 <span className="block truncate text-xs text-fg-muted">

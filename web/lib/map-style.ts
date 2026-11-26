@@ -170,31 +170,18 @@ export function buildStyle(t: MapTokens, origin: string): StyleSpecification {
         layout: { "icon-image": CORNER_IMAGE, "icon-allow-overlap": true },
       },
       ...labelLayers(t),
-      // Each change's number, matching its card in the stack.
+      // A marker on each change, matching its card in the stack.
       {
         id: CHANGE_MARKERS_LAYER,
         type: "circle",
         source: CHANGES_SOURCE,
         paint: {
           "circle-color": t.accent,
-          "circle-radius": ["case", ["get", "active"], 14, 11],
+          "circle-radius": ["case", ["get", "active"], 8, 6],
           "circle-stroke-color": ["case", ["get", "active"], t.fg, t.bg],
           "circle-stroke-width": ["case", ["get", "active"], 2.5, 1.5],
           "circle-pitch-alignment": "viewport",
         },
-      },
-      {
-        id: "change-numbers",
-        type: "symbol",
-        source: CHANGES_SOURCE,
-        layout: {
-          "text-field": ["to-string", ["get", "n"]],
-          "text-font": FONT,
-          "text-size": 12,
-          "text-allow-overlap": true,
-          "text-ignore-placement": true,
-        },
-        paint: { "text-color": t.bg },
       },
       {
         id: PERSONA_PINS_LAYER,
