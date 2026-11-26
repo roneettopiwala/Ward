@@ -40,6 +40,7 @@ import PersonaPins from "./persona-pins";
 import PreviewCard from "./preview-card";
 import PromptBar from "./prompt-bar";
 import ResultsPanel from "./results-panel";
+import SearchBar from "./search-bar";
 import SelectionCard from "./selection-card";
 
 type State = ReturnType<typeof useMapStore.getState>;
@@ -226,6 +227,7 @@ export default function MapView() {
         <>
           <SelectionCard map={map} />
           <MapControls map={map} />
+          <SearchBar map={map} />
           <ProposalLegend />
           <PersonaPins map={map} />
           <ResultsPanel />
