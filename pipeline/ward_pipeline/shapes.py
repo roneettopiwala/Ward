@@ -24,13 +24,13 @@ class Piece:
 SHAPES: dict[str, list[Piece]] = {
     "CN Tower": [
         Piece(0, 40, None),  # the three legs
-        Piece(40, 150, 12),
-        Piece(150, 335, 9),
-        Piece(335, 368, 18),  # main pod
-        Piece(368, 440, 7),
-        Piece(440, 452, 9),  # SkyPod
-        Piece(452, 500, 3),  # antenna
-        Piece(500, 553, 1.5),
+        Piece(40, 150, 16),
+        Piece(150, 335, 12),
+        Piece(335, 368, 23),  # main pod
+        Piece(368, 440, 9),
+        Piece(440, 452, 12),  # SkyPod
+        Piece(452, 500, 4),  # antenna
+        Piece(500, 553, 2.5),
     ],
 }
 
