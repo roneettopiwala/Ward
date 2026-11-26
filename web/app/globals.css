@@ -55,9 +55,86 @@
 
   --radius-panel: 10px;
   --radius-control: 8px;
+
+  /* The main menu and sessions pages (docs: the "Ward main menu" design board). */
+  --color-menu-bg: #0b0b0d;
+  --color-menu-grid: #141417;
+  --color-menu-fg: #ededef;
+  --color-menu-muted: #a1a1aa;
+  --color-menu-subtle: #8b8b93;
+  --color-menu-dim: #6e6e76;
+  --color-menu-raised: #1e1e21;
+  --color-menu-input: #0f0f11;
+  --color-menu-card-from: #19191c;
+  --color-menu-card-to: #131315;
+  --color-menu-lime-text: #b5e01f;
+
+  --font-menu: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-menu-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-display: var(--font-space-grotesk), var(--font-geist), sans-serif;
+
+  --radius-card: 16px;
+  --radius-button: 12px;
 }
 
 body {
   background: var(--color-bg);
   color: var(--color-fg);
+}
+
+/* Soft, slightly raised surfaces: a faint top-to-bottom shade and a highlight on the top edge. */
+@layer components {
+  .menu-page {
+    background-color: var(--color-menu-bg);
+    background-image:
+      linear-gradient(var(--color-menu-grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--color-menu-grid) 1px, transparent 1px);
+    background-size: 48px 48px;
+    color: var(--color-menu-fg);
+    font-family: var(--font-menu);
+  }
+  .menu-card {
+    background: linear-gradient(180deg, var(--color-menu-card-from), var(--color-menu-card-to));
+    border: 1px solid rgb(255 255 255 / 0.07);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04);
+  }
+  .menu-button {
+    background: linear-gradient(180deg, #1d1d20, #151517);
+    border: 1px solid rgb(255 255 255 / 0.08);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05);
+    color: var(--color-menu-fg);
+  }
+  .menu-button:hover {
+    border-color: rgb(255 255 255 / 0.16);
+  }
+  .menu-button-primary {
+    background: var(--color-accent);
+    color: var(--color-menu-bg);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.45),
+      0 1px 2px rgb(0 0 0 / 0.4);
+  }
+  .menu-button-primary:hover {
+    background: #e2ff6a;
+  }
+  .menu-input {
+    background: var(--color-menu-input);
+    border: 1px solid rgb(255 255 255 / 0.07);
+  }
+  .menu-input:focus-within {
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 4px rgb(214 254 57 / 0.1);
+  }
+}
+
+/* The main menu drawing's label, as each new building is picked. */
+@keyframes menu-tag-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }

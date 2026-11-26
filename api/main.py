@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from db import create_engine, create_redis
-from routes import draw, features, health, proposals, search
+from routes import draw, features, health, proposals, search, stats
 from settings import get_settings
 
 
@@ -32,3 +32,4 @@ app.include_router(features.router)
 app.include_router(proposals.router)
 app.include_router(draw.router)
 app.include_router(search.router)
+app.include_router(stats.router)

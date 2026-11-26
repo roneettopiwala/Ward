@@ -106,6 +106,8 @@ type MapState = Edits & {
   commitDraft: () => Proposal | null;
   updateAnalysis: (proposalId: string, patch: Partial<Analysis>) => void;
   closePanel: () => void;
+  /** Start fresh, or restore a saved session's changes and results. */
+  loadSession: (saved: Pick<MapState, "proposals" | "removed" | "features" | "analyses"> | null) => void;
   /** Open a change's results panel (from its card or map marker). */
   openProposal: (proposalId: string) => void;
   setPanelCollapsed: (collapsed: boolean) => void;
@@ -269,6 +271,25 @@ export const useMapStore = create<MapState>()((set, get) => {
       })),
 
     closePanel: () => set({ activeProposal: null, panelCollapsed: false, focusedPersona: null, draft: null }),
+
+    loadSession: (saved) =>
+      set({
+        proposals: saved?.proposals ?? [],
+        removed: saved?.removed ?? [],
+        features: saved?.features ?? {},
+        analyses: saved?.analyses ?? {},
+        history: [],
+        selected: null,
+        selectionStatus: "ready",
+        alsoHere: [],
+        draft: null,
+        activeProposal: null,
+        panelCollapsed: false,
+        focusedPersona: null,
+        promptText: "",
+        tool: "select",
+        drawing: emptyDrawing(),
+      }),
 
     openProposal: (proposalId) =>
       set({
