@@ -33,8 +33,8 @@ export function changesCollection(proposals: Proposal[], active: string | null):
 }
 
 // The stack of change cards, top right. The results panel collapses into its card's slot.
-export const CARD_WIDTH = 300;
-export const CARD_HEIGHT = 92;
+export const CARD_WIDTH = 340;
+export const CARD_HEIGHT = 100;
 export const CARD_GAP = 8;
 /** The stack's label row and the gap under it. */
 export const STACK_HEADER = 28;
