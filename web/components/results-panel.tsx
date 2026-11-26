@@ -1,6 +1,6 @@
 "use client";
 
-import { MapPin, Minus, Pencil, Plus, X } from "lucide-react";
+import { MapPin, Minus, PanelRightClose, PanelRightOpen, Pencil, Plus, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { analyzeProposal } from "@/lib/analysis";
@@ -420,6 +420,79 @@ function Area({ card, open }: { card: ContextCard; open: boolean }) {
   );
 }
 
+/** The results panel folded to a small card, so the map is clear: what's open and how it's landing. */
+function CollapsedResults({
+  analysis,
+  title,
+  onExpand,
+  onClose,
+}: {
+  analysis: Analysis;
+  title: string;
+  onExpand: () => void;
+  onClose: () => void;
+}) {
+  const { personas = [], sentiment, pros, cons, status } = analysis;
+  const s = shares(personas, sentiment);
+  const working = status !== "done" && status !== "error";
+  const counts = [pros && `${pros.length} pros`, cons && `${cons.length} cons`, personas.length && `${personas.length} people`]
+    .filter(Boolean)
+    .join(" · ");
+  return (
+    <aside
+      aria-label="Proposal results (collapsed)"
+      className="absolute right-4 top-4 z-20 w-[300px] max-w-[calc(100vw-32px)] rounded-panel border border-border bg-surface shadow-2xl shadow-black/40"
+    >
+      <div className="flex items-center justify-between gap-2 px-4 pt-3">
+        <p className="flex min-w-0 items-center gap-2 truncate font-mono text-[10px] uppercase tracking-[0.14em] text-fg-subtle">
+          <span
+            className={`size-2 shrink-0 rounded-full ${
+              status === "error" ? "bg-oppose" : working ? "animate-pulse bg-accent" : "bg-accent"
+            }`}
+          />
+          {statusText(analysis)}
+        </p>
+        <div className="flex shrink-0">
+          <button
+            type="button"
+            aria-label="Expand results"
+            title="Expand results"
+            onClick={onExpand}
+            className="rounded-control p-1 text-fg-muted hover:bg-surface-raised hover:text-fg"
+          >
+            <PanelRightOpen className="size-4" />
+          </button>
+          <button
+            type="button"
+            aria-label="Close results"
+            onClick={onClose}
+            className="rounded-control p-1 text-fg-muted hover:bg-surface-raised hover:text-fg"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
+      </div>
+      <button type="button" onClick={onExpand} className="block w-full px-4 pb-3 pt-1 text-left">
+        <span className="block truncate font-semibold">{title}</span>
+        {personas.length > 0 && (
+          <>
+            <span className="mt-2 flex h-1.5 gap-0.5 overflow-hidden rounded-full bg-surface-raised">
+              <span className="bg-support" style={{ width: `${s.support * 100}%` }} />
+              <span className="bg-neutral" style={{ width: `${s.neutral * 100}%` }} />
+              <span className="bg-oppose" style={{ width: `${s.oppose * 100}%` }} />
+            </span>
+            <span className="mt-1.5 block text-xs text-fg-muted">
+              <span className="font-semibold text-fg">{percent(s.support)}</span> support ·{" "}
+              <span className="font-semibold text-fg">{percent(s.oppose)}</span> oppose
+            </span>
+          </>
+        )}
+        {counts && <span className="mt-1 block text-xs text-fg-subtle">{counts}</span>}
+      </button>
+    </aside>
+  );
+}
+
 /** The results side panel for the open proposal: sentiment, pros and cons, personas and facts. */
 export default function ResultsPanel() {
   const proposal = useMapStore((s) => s.proposals.find((p) => p.id === s.activeProposal));
@@ -434,12 +507,23 @@ export default function ResultsPanel() {
   const closePanel = useMapStore((s) => s.closePanel);
   const drawing = useMapStore((s) => s.tool !== "select");
   const [tab, setTab] = useState<Tab>("summary");
+  const [collapsed, setCollapsed] = useState(false);
 
   // A pin clicked on the map opens its card.
   const [seenFocus, setSeenFocus] = useState(focused);
   if (focused !== seenFocus) {
     setSeenFocus(focused);
-    if (focused) setTab("personas");
+    if (focused) {
+      setTab("personas");
+      setCollapsed(false);
+    }
+  }
+
+  // Another proposal opens expanded.
+  const [seenProposal, setSeenProposal] = useState(proposal?.id);
+  if (proposal?.id !== seenProposal) {
+    setSeenProposal(proposal?.id);
+    setCollapsed(false);
   }
 
   // The preview card (or the drawing panel) takes this place.
@@ -449,6 +533,16 @@ export default function ResultsPanel() {
     parentAnalysis?.sentiment && proposal.version > 1
       ? { version: proposal.version - 1, sentiment: parentAnalysis.sentiment }
       : undefined;
+  if (collapsed) {
+    return (
+      <CollapsedResults
+        analysis={analysis}
+        title={stackLabel(proposal.parts, types)}
+        onExpand={() => setCollapsed(false)}
+        onClose={closePanel}
+      />
+    );
+  }
   const { status, factSheet, context = [], pros, cons, personas = [], sentiment } = analysis;
   const facts = new Map(factSheet?.facts.map((f) => [f.id, f]));
   const working = status !== "done" && status !== "error";
@@ -478,14 +572,25 @@ export default function ResultsPanel() {
             />
             {statusText(analysis)}
           </p>
-          <button
-            type="button"
-            aria-label="Close results"
-            onClick={closePanel}
-            className="rounded-control p-1 text-fg-muted hover:bg-surface-raised hover:text-fg"
-          >
-            <X className="size-4" />
-          </button>
+          <div className="flex">
+            <button
+              type="button"
+              aria-label="Collapse results"
+              title="Collapse to see the map"
+              onClick={() => setCollapsed(true)}
+              className="rounded-control p-1 text-fg-muted hover:bg-surface-raised hover:text-fg"
+            >
+              <PanelRightClose className="size-4" />
+            </button>
+            <button
+              type="button"
+              aria-label="Close results"
+              onClick={closePanel}
+              className="rounded-control p-1 text-fg-muted hover:bg-surface-raised hover:text-fg"
+            >
+              <X className="size-4" />
+            </button>
+          </div>
         </div>
         <div className="mt-3 flex items-start justify-between gap-3">
           <div className="min-w-0">
