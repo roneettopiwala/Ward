@@ -119,19 +119,6 @@ Open http://localhost:3000. The main menu is at `/`, saved sessions at
 `/sessions` (stored in your browser), and the map at `/map?session=<id>`.
 `/status` shows API, database and Redis health.
 
-## Data sources
-
-- [City of Toronto Open Data](https://open.toronto.ca/): building
-  footprints, parcels, address points, zoning, neighbourhoods, parks,
-  heritage register, development applications, cycling network
-- [TTC routes and schedules](https://open.toronto.ca/dataset/ttc-routes-and-schedules/) (GTFS)
-- [Statistics Canada 2021 Census](https://www12.statcan.gc.ca/census-recensement/index-eng.cfm)
-- [OpenStreetMap](https://www.openstreetmap.org/) via the
-  [BBBike Toronto extract](https://download.bbbike.org/osm/bbbike/Toronto/)
-- Residents' comments from City of Toronto planning staff reports
-- Wikidata for landmark details (optional; set `WIKIDATA_CONTACT` in
-  `pipeline/.env`)
-
 ## Lint
 
 ```bash
