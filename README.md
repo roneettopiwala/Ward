@@ -59,14 +59,10 @@ actually said:
 
 ## Stack
 
-| Part     | Tools                                                      |
-| -------- | ---------------------------------------------------------- |
-| Frontend | Next.js, React, TypeScript, Tailwind, Zustand              |
-| Map      | MapLibre GL (2.5D extrusions), PMTiles, Terra Draw, Turf   |
-| Backend  | FastAPI, Pydantic, async SQLAlchemy                        |
-| Data     | PostgreSQL, PostGIS, pgvector, pg_trgm, Redis              |
-| LLMs     | Claude (Haiku, Sonnet, Opus) via LiteLLM                   |
-| Pipeline | Python ingest scripts, Tippecanoe for tiles                |
+- **Frontend:** Next.js, TypeScript, MapLibre GL
+- **Backend:** FastAPI (Python)
+- **Database:** PostgreSQL with PostGIS and pgvector
+- **AI:** Claude
 
 ## Repo layout
 
