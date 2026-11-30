@@ -119,10 +119,4 @@ Open http://localhost:3000. The main menu is at `/`, saved sessions at
 `/sessions` (stored in your browser), and the map at `/map?session=<id>`.
 `/status` shows API, database and Redis health.
 
-## Lint
-
-```bash
-cd api && .venv/bin/ruff check . && .venv/bin/ruff format --check .
-cd pipeline && .venv/bin/ruff check . && .venv/bin/ruff format --check .
-cd web && npm run lint
 ```
