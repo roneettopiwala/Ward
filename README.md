@@ -13,11 +13,9 @@ English, and Ward shows you:
 It covers the whole City of Toronto (old Toronto, North York, Scarborough,
 Etobicoke, York and East York).
 
-![Ward main menu](docs/screenshots/menu.png)
-
 ## Screenshots
 
-**Describe a building in plain English.** Ward turns it into a proposal you
+**Describe a building ** Ward turns it into a proposal you
 can adjust before running it.
 
 ![A condo tower proposal on King St W](docs/screenshots/preview.png)
@@ -128,13 +126,4 @@ cd ..
 # 5. Run
 cd api && .venv/bin/uvicorn main:app --reload     # API on :8000
 cd web && npm run dev                             # app on :3000
-```
-
-To try one neighbourhood first, use `--area 165` (Harbourfront-CityPlace)
-instead of `--area all`.
-
-Open http://localhost:3000. The main menu is at `/`, saved sessions at
-`/sessions` (stored in your browser), and the map at `/map?session=<id>`.
-`/status` shows API, database and Redis health.
-
 ```
