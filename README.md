@@ -13,6 +13,28 @@ English, and Ward shows you:
 It covers the whole City of Toronto (old Toronto, North York, Scarborough,
 Etobicoke, York and East York).
 
+![Ward main menu](docs/screenshots/menu.png)
+
+## Screenshots
+
+**Describe a building in plain English.** Ward turns it into a proposal you
+can adjust before running it.
+
+![A condo tower proposal on King St W](docs/screenshots/preview.png)
+
+**See the pros and cons**, each with the data it came from.
+
+![Analysis results with pros and cons](docs/screenshots/results.png)
+
+**Hear from the people who live there.** Personas are built from census data
+and real residents' comments.
+
+![Persona reactions](docs/screenshots/personas.png)
+
+**Pick up where you left off.** Sessions are saved in your browser.
+
+![Saved sessions](docs/screenshots/sessions.png)
+
 ## How it works
 
 ```
