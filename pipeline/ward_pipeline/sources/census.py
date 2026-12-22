@@ -13,7 +13,7 @@ from typing import Any
 import geopandas as gpd
 import httpx
 import pandas as pd
-from sqlalchemy import Engine
+from sqlalchemy import Engine, text
 
 from ..area import Area, as_multipolygon
 from ..config import WGS84
@@ -91,6 +91,9 @@ ALL_IDS = sorted(
     }
 )
 
+AGE_IDS = sorted(i for ids in AGE.values() for i in ids)
+MEN, WOMEN = 2, 3
+GENDERS = f"{MEN}+{WOMEN}"
 
 DIST_COLUMNS = (
     "age_dist",
@@ -99,13 +102,18 @@ DIST_COLUMNS = (
     "language_dist",
     "commute_dist",
     "household_dist",
+    "women_by_age",
 )
 
 
 def ingest(eng: Engine, area: Area) -> int:
     das = _boundaries(area)
     values = _profile(das["dguid"].tolist())
-    rows = [_aggregate(values.get(dguid, {})) for dguid in das["dguid"]]
+    women = _women_by_age(das["dguid"].tolist())
+    rows = [
+        {**_aggregate(values.get(dguid, {})), "women_by_age": women.get(dguid)}
+        for dguid in das["dguid"]
+    ]
     gdf = gpd.GeoDataFrame(
         pd.concat([das.reset_index(drop=True), pd.DataFrame(rows)], axis=1),
         geometry="geometry",
@@ -153,12 +161,58 @@ def _boundaries(area: Area) -> gpd.GeoDataFrame:
     return das[["dguid", "neighbourhood_id", "geometry"]]
 
 
+def backfill_gender(eng: Engine) -> int:
+    """Fill women_by_age for census areas loaded before it existed."""
+    with eng.connect() as conn:
+        missing = text("SELECT dguid FROM census_areas WHERE women_by_age IS NULL")
+        dguids = list(conn.execute(missing).scalars())
+    women = _women_by_age(dguids)
+    with eng.begin() as conn:
+        for dguid, shares in women.items():
+            conn.execute(
+                text("UPDATE census_areas SET women_by_age = CAST(:w AS jsonb) WHERE dguid = :d"),
+                {"w": json.dumps(shares), "d": dguid},
+            )
+    return len(women)
+
+
+def _women_by_age(dguids: list[str]) -> dict[str, dict[str, float]]:
+    """{dguid: {age group: share of women+}}, from the census's men+ (2) and women+ (3)
+    counts. Age groups with no one counted are left out."""
+    counts: dict[str, dict[int, dict[int, float]]] = {}
+    for dguid, gender, char, value in _observations(dguids, AGE_IDS, GENDERS):
+        counts.setdefault(dguid, {}).setdefault(gender, {})[char] = value
+    out: dict[str, dict[str, float]] = {}
+    for dguid, by_gender in counts.items():
+        men, women = by_gender.get(MEN, {}), by_gender.get(WOMEN, {})
+        shares = {}
+        for group, ids in AGE.items():
+            w = sum(women.get(i, 0.0) for i in ids)
+            total = w + sum(men.get(i, 0.0) for i in ids)
+            if total:
+                shares[group] = round(w / total, 4)
+        if shares:
+            out[dguid] = shares
+    return out
+
+
 def _profile(dguids: list[str]) -> dict[str, dict[int, float]]:
     """{dguid: {characteristic id: value}} for the characteristics we use."""
     out: dict[str, dict[int, float]] = {}
-    chars = "+".join(map(str, ALL_IDS))
+    for dguid, _, char, value in _observations(dguids, ALL_IDS, "1"):
+        out.setdefault(dguid, {})[char] = value
+    return out
+
+
+def _observations(
+    dguids: list[str], ids: list[int], genders: str
+) -> list[tuple[str, int, int, float]]:
+    """(dguid, gender, characteristic id, value) rows from the Census Profile.
+    Gender 1 is the total, 2 men+, 3 women+."""
+    out: list[tuple[str, int, int, float]] = []
+    chars = "+".join(map(str, ids))
     for i in range(0, len(dguids), BATCH):
-        key = f"A5.{'+'.join(dguids[i : i + BATCH])}.1.{chars}.1"
+        key = f"A5.{'+'.join(dguids[i : i + BATCH])}.{genders}.{chars}.1"
         r = _get(
             f"{PROFILE}/{key}", timeout=120, headers={"Accept": "application/vnd.sdmx.data+csv"}
         )
@@ -166,10 +220,12 @@ def _profile(dguids: list[str]) -> dict[str, dict[int, float]]:
             continue
         df = pd.read_csv(
             io.StringIO(r.raise_for_status().text),
-            usecols=["REF_AREA", "CHARACTERISTIC", "OBS_VALUE"],
+            usecols=["REF_AREA", "GENDER", "CHARACTERISTIC", "OBS_VALUE"],
         )
         for row in df.dropna(subset=["OBS_VALUE"]).itertuples():
-            out.setdefault(row.REF_AREA, {})[int(row.CHARACTERISTIC)] = float(row.OBS_VALUE)
+            out.append(
+                (row.REF_AREA, int(row.GENDER), int(row.CHARACTERISTIC), float(row.OBS_VALUE))
+            )
     return out
 
 

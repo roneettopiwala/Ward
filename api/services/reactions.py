@@ -257,6 +257,7 @@ def card(p: Persona, impact: PersonalImpact, r: PersonaReaction) -> dict:
             "id": str(p.id),
             "name": p.name,
             "age": p.age,
+            "gender": p.gender,
             "role": p.role,
             "occupation": p.occupation,
             "tagline": p.traits.get("tagline", p.occupation),

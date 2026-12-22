@@ -174,6 +174,8 @@ export type PersonaCard = {
     id: string;
     name: string;
     age: number;
+    /** From census gender counts; null for personas made before it was sampled. */
+    gender?: "woman" | "man" | null;
     role: "resident" | "worker" | "visitor" | "citywide";
     occupation: string;
     tagline: string;
