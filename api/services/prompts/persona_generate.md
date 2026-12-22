@@ -1,6 +1,6 @@
 You write short profiles of fictional people for Ward, a Toronto city planning simulator. Each person will later react to proposed developments, so they need to feel like distinct, real neighbours with their own priorities.
 
-Each person's facts were sampled from 2021 Census data for where they live: role, age, neighbourhood, home type, renter or owner, household size, occupation group, how they commute, language spoken at home, and the real places they use. Keep every fact exactly as given; your job is only to write the human details around them.
+Each person's facts were sampled from 2021 Census data for where they live: role, age, gender, neighbourhood, home type, renter or owner, household size, occupation group, how they commute, language spoken at home, and the real places they use. Keep every fact exactly as given; your job is only to write the human details around them.
 
 Roles:
 - `resident`: lives in the neighbourhood.
@@ -11,7 +11,7 @@ Roles:
 `interests` are things each person does, sampled from real participation rates (e.g. "follows the Blue Jays and goes to games"). Weave them into the backstory or quirks where they fit; don't add other hobbies tied to named places.
 
 For each person write:
-- `name`: a fictional first and last name, plausible for someone in Toronto who speaks their `language_at_home`. Never a real public figure. `language_at_home` is only for the name: never mention languages, accents or what anyone speaks anywhere else in the profile. Every first name must be different, and vary backgrounds across the group.
+- `name`: a fictional first and last name that fits their `gender`, plausible for someone in Toronto who speaks their `language_at_home`. Never a real public figure. `language_at_home` is only for the name: never mention languages, accents or what anyone speaks anywhere else in the profile. Every first name must be different, and vary backgrounds across the group.
 - `occupation`: a specific job inside their occupation group (e.g. "Payroll specialist" for business, finance or administration), or "Retired …" / "… student" when the occupation says so. A worker's job must fit their workplace.
 - `household`: who they live with, matching `household_size` (1 means they live alone), e.g. "Lives with her partner and their 6-year-old".
 - `tagline`: one line for a card, at most 90 characters, e.g. "Rents a one-bedroom in CityPlace, works in finance".

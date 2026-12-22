@@ -32,7 +32,7 @@ CITYWIDE_SEED = 1_000_000
 HOME_SEARCH_M = 800
 EVERYDAY_SEARCH_M = 600
 GENERATION_TIMEOUT_S = 300
-GENERATOR_VERSION = 2
+GENERATOR_VERSION = 3
 """Stored with each persona; scripts/regenerate_personas.py rebuilds older pools."""
 # Workers and visitors come from census areas within this distance of the neighbourhood.
 COMMUTE_REACH_M = 10_000
@@ -134,6 +134,8 @@ class Persona(BaseModel):
     role: str
     name: str
     age: int
+    gender: str | None
+    """'woman' or 'man'; None for personas made before gender was sampled."""
     tenure: str | None
     commute_mode: str | None
     occupation: str
@@ -172,6 +174,7 @@ class Sampled:
     home_neighbourhood: str
     age_bucket: str
     age: int
+    gender: str
     tenure: str
     commute_mode: str | None
     occupation_group: str
@@ -189,6 +192,7 @@ class Sampled:
             "key": self.key,
             "role": self.role,
             "age": self.age,
+            "gender": self.gender,
             "lives_in": self.home_neighbourhood,
             "home": HOUSING.get(self.housing or "", None),
             "tenure": self.tenure,
@@ -239,7 +243,8 @@ async def _census_areas(conn: AsyncConnection, neighbourhood_id: int) -> list[An
                     WITH home AS (SELECT geom FROM neighbourhoods WHERE id = :nid)
                     SELECT c.dguid, c.neighbourhood_id, n.name AS neighbourhood, c.population,
                            c.pct_renters, c.age_dist, c.occupation_dist, c.language_dist,
-                           c.housing_dist, c.commute_dist, c.household_dist
+                           c.housing_dist, c.commute_dist, c.household_dist,
+                           c.women_by_age
                     FROM census_areas c JOIN neighbourhoods n ON n.id = c.neighbourhood_id, home
                     WHERE c.population > 0 AND c.age_dist IS NOT NULL
                       AND ST_DWithin(c.geom::geography, home.geom::geography, :reach)
@@ -408,6 +413,9 @@ async def _person(
         occupation = _pick(rng, area.occupation_dist, "sales_service")
     commuting = occupation != "retired"
     home = await _home_point(conn, area.dguid, seed)
+    # Its own random stream, so adding gender left every other sampled fact unchanged.
+    women = (area.women_by_age or {}).get(bucket, 0.5)
+    gender = "woman" if random.Random(f"gender:{seed}").random() < women else "man"
     return Sampled(
         key=key,
         role=role,
@@ -415,6 +423,7 @@ async def _person(
         home_neighbourhood=area.neighbourhood,
         age_bucket=bucket,
         age=age,
+        gender=gender,
         tenure="renter" if rng.random() < (area.pct_renters or 0.5) else "owner",
         commute_mode=(
             COMMUTE_MODES[_pick(rng, area.commute_dist, "transit")] if commuting else None
@@ -458,7 +467,8 @@ async def sample_citywide(conn: AsyncConnection) -> list[Sampled]:
                 """
                 SELECT c.dguid, c.neighbourhood_id, n.name AS neighbourhood, c.population,
                        c.pct_renters, c.age_dist, c.occupation_dist, c.language_dist,
-                       c.housing_dist, c.commute_dist, c.household_dist
+                       c.housing_dist, c.commute_dist, c.household_dist,
+                       c.women_by_age
                 FROM census_areas c JOIN neighbourhoods n ON n.id = c.neighbourhood_id
                 WHERE c.population > 0 AND c.age_dist IS NOT NULL
                 ORDER BY c.dguid
@@ -675,10 +685,10 @@ async def _insert(
     await conn.execute(
         text(
             """
-            INSERT INTO personas (id, dguid, neighbourhood_id, role, name, age, tenure,
+            INSERT INTO personas (id, dguid, neighbourhood_id, role, name, age, gender, tenure,
                                   commute_mode, occupation, household, values_list, traits,
                                   stubbornness, backstory, model, home)
-            VALUES (:id, :dguid, :nid, :role, :name, :age, :tenure, :commute, :occupation,
+            VALUES (:id, :dguid, :nid, :role, :name, :age, :gender, :tenure, :commute, :occupation,
                     :household, :values, CAST(:traits AS jsonb), :stubbornness, :backstory,
                     :model, ST_SetSRID(ST_MakePoint(:lng, :lat), 4326))
             """
@@ -690,6 +700,7 @@ async def _insert(
             "role": s.role,
             "name": story.name,
             "age": s.age,
+            "gender": s.gender,
             "tenure": s.tenure,
             "commute": s.commute_mode,
             "occupation": story.occupation,
@@ -875,6 +886,7 @@ async def _load(conn: AsyncConnection, where: str, params: dict[str, Any]) -> li
             role=r.role,
             name=r.name,
             age=r.age,
+            gender=r.gender,
             tenure=r.tenure,
             commute_mode=r.commute_mode,
             occupation=r.occupation,

@@ -10,6 +10,7 @@ python -m ward_pipeline --only embeddings      embed comments that have no vecto
 python -m ward_pipeline --only heritage,landmarks  heritage register; notable OSM places
                                                with Wikidata facts
 python -m ward_pipeline --area 165 --only census  reload census for an area
+python -m ward_pipeline --only census_gender   add gender counts to census areas missing them
 """
 
 import argparse
@@ -52,6 +53,8 @@ CITYWIDE = {
     "embeddings": embeddings.ingest,
     "heritage": heritage.ingest,
     "landmarks": landmarks.ingest,
+    # Census areas loaded before gender counts were added.
+    "census_gender": census.backfill_gender,
 }
 ONLY = ["census", *CITYWIDE]
 # After a neighbourhood fails, wait this long before the next one.
