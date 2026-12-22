@@ -64,7 +64,7 @@ def stance_label(stance: float) -> str:
     return "neutral"
 
 
-def _profile(p: Persona) -> dict:
+def profile(p: Persona) -> dict:
     return {
         "name": p.name,
         "age": p.age,
@@ -125,7 +125,7 @@ async def react(
 ) -> PersonaReaction:
     references = references or []
     payload: dict = {
-        "you": _profile(p),
+        "you": profile(p),
         "proposal": {
             "type": sheet.type_label,
             "site": sheet.site_name,

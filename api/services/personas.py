@@ -854,7 +854,16 @@ async def load_ids(conn: AsyncConnection, ids: list[uuid.UUID]) -> list[Persona]
     return await _load(conn, "p.id = ANY(:ids)", {"ids": ids})
 
 
-async def _load(conn: AsyncConnection, where: str, params: dict[str, Any]) -> list[Persona]:
+async def get(conn: AsyncConnection, persona_id: uuid.UUID) -> Persona | None:
+    """One persona, retired or not (past proposals keep their retired personas)."""
+    found = await _load(conn, "p.id = :id", {"id": persona_id}, active_only=False)
+    return found[0] if found else None
+
+
+async def _load(
+    conn: AsyncConnection, where: str, params: dict[str, Any], active_only: bool = True
+) -> list[Persona]:
+    active = "p.retired_at IS NULL AND" if active_only else ""
     rows = (
         await conn.execute(
             text(
@@ -870,7 +879,7 @@ async def _load(conn: AsyncConnection, where: str, params: dict[str, Any]) -> li
                 FROM personas p
                 LEFT JOIN persona_places pp ON pp.persona_id = p.id
                 LEFT JOIN places pl ON pl.fid = pp.place_fid
-                WHERE p.retired_at IS NULL AND {where}
+                WHERE {active} {where}
                 GROUP BY p.id
                 ORDER BY p.created_at, p.id
                 """
