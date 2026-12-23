@@ -11,7 +11,7 @@ mix of views).
 
 Guards against the usual multi-agent failures: a stance shift over
 SHIFT_NEEDS_A_NAME must name the person whose point caused it, and how far a
-persona can move in one turn is capped by their openness and stubbornness, so
+persona can move in one round is capped by their openness and stubbornness, so
 rooms don't drift into agreement with each other or with the moderator.
 """
 
@@ -310,6 +310,9 @@ class Room:
         self.seats = {s.persona_id: s for s in hall.seats if s.persona_id in contexts}
         self.turns = list(hall.turns)
         self.hands: dict[str, RoomEntry] = {}
+        # Where everyone stood when this round began: how far anyone can move is
+        # capped per round, so many small nudges can't add up to a landslide.
+        self.round_start = {pid: seat.stance for pid, seat in self.seats.items()}
         self.spoken: dict[str, int] = {}
         for t in self.turns:
             if t.kind == "reply" and t.persona_id:
@@ -470,9 +473,10 @@ class Room:
             max_tokens=2000,
             timeout_s=30,
         )
-        # How far one turn can move someone follows their openness and stubbornness.
+        # How far one round can move someone follows their openness and stubbornness.
         cap = 0.1 + 0.4 * openness * (1 - p.stubbornness)
-        stance = max(seat.stance - cap, min(seat.stance + cap, heard.stance))
+        base = self.round_start[pid]
+        stance = max(base - cap, min(base + cap, heard.stance))
         moved = self.by_name(heard.moved_by, exclude=pid)
         return RoomEntry(
             stance=round(stance, 3),

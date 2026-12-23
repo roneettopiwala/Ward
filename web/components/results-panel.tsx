@@ -1,6 +1,6 @@
 "use client";
 
-import { MapPin, Mic, Minus, PanelRightClose, Pencil, Plus, X } from "lucide-react";
+import { MapPin, Mic, Minus, PanelRightClose, Pencil, Plus, Users, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { analyzeProposal } from "@/lib/analysis";
@@ -491,6 +491,8 @@ export default function ResultsPanel() {
   const focused = useMapStore((s) => s.focusedPersona);
   const closePanel = useMapStore((s) => s.closePanel);
   const drawing = useMapStore((s) => s.tool !== "select");
+  const townhallOpen = useMapStore((s) => s.townhallOpen);
+  const openTownhall = useMapStore((s) => s.setTownhallOpen);
   const [tab, setTab] = useState<Tab>("summary");
   const collapsed = useMapStore((s) => s.panelCollapsed);
   const setPanelCollapsed = useMapStore((s) => s.setPanelCollapsed);
@@ -537,7 +539,7 @@ export default function ResultsPanel() {
   }
 
   // The preview card (or the drawing panel) takes this place.
-  if (!proposal || !analysis || draft || drawing) return null;
+  if (!proposal || !analysis || draft || drawing || townhallOpen) return null;
   const types = catalogMap(catalog);
   const previous =
     parentAnalysis?.sentiment && proposal.version > 1
@@ -609,15 +611,32 @@ export default function ResultsPanel() {
               {[factSheet?.siteName, stackSummary(proposal.parts, types)].filter(Boolean).join(" · ")}
             </p>
           </div>
-          <button
-            type="button"
-            disabled={working}
-            onClick={() => editProposal(proposal.id)}
-            title={working ? "Available when the analysis finishes" : "Adjust parts and parameters"}
-            className="flex h-8 shrink-0 items-center gap-1.5 rounded-control border border-border-strong px-2.5 text-xs hover:bg-surface-raised disabled:opacity-40"
-          >
-            <Pencil className="size-3" /> Edit
-          </button>
+          <div className="flex shrink-0 gap-1.5">
+            <button
+              type="button"
+              disabled={status !== "done" || personas.length < 2}
+              onClick={() => openTownhall(true)}
+              title={
+                status !== "done"
+                  ? "Available when the analysis finishes"
+                  : analysis.townhallId
+                    ? "Back to the town hall"
+                    : "Put a question to these people and watch them debate it"
+              }
+              className="flex h-8 items-center gap-1.5 rounded-control border border-border-strong px-2.5 text-xs hover:bg-surface-raised disabled:opacity-40"
+            >
+              <Users className="size-3" /> Town hall
+            </button>
+            <button
+              type="button"
+              disabled={working}
+              onClick={() => editProposal(proposal.id)}
+              title={working ? "Available when the analysis finishes" : "Adjust parts and parameters"}
+              className="flex h-8 items-center gap-1.5 rounded-control border border-border-strong px-2.5 text-xs hover:bg-surface-raised disabled:opacity-40"
+            >
+              <Pencil className="size-3" /> Edit
+            </button>
+          </div>
         </div>
 
         {(analysis.personaTotal || sentiment) && (

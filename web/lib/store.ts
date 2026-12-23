@@ -85,6 +85,8 @@ type MapState = Edits & {
   panelCollapsed: boolean;
   /** The persona picked from a map pin or card, highlighted in both. */
   focusedPersona: string | null;
+  /** The open proposal's town hall is showing in place of its results. */
+  townhallOpen: boolean;
   /** Text in the prompt bar (set from outside by "Edit prompt"). */
   promptText: string;
   tool: Tool;
@@ -112,6 +114,7 @@ type MapState = Edits & {
   openProposal: (proposalId: string) => void;
   setPanelCollapsed: (collapsed: boolean) => void;
   focusPersona: (personaId: string | null) => void;
+  setTownhallOpen: (open: boolean) => void;
   setPromptText: (text: string) => void;
   undo: () => void;
   /** Pick a tool; drawing tools start a fresh shape. */
@@ -142,6 +145,7 @@ export const useMapStore = create<MapState>()((set, get) => {
     activeProposal: null,
     panelCollapsed: false,
     focusedPersona: null,
+    townhallOpen: false,
     promptText: "",
     tool: "select",
     drawing: emptyDrawing(),
@@ -270,7 +274,8 @@ export const useMapStore = create<MapState>()((set, get) => {
         analyses: { ...s.analyses, [proposalId]: { ...s.analyses[proposalId], ...patch } },
       })),
 
-    closePanel: () => set({ activeProposal: null, panelCollapsed: false, focusedPersona: null, draft: null }),
+    closePanel: () =>
+      set({ activeProposal: null, panelCollapsed: false, focusedPersona: null, draft: null, townhallOpen: false }),
 
     loadSession: (saved) =>
       set({
@@ -286,6 +291,7 @@ export const useMapStore = create<MapState>()((set, get) => {
         activeProposal: null,
         panelCollapsed: false,
         focusedPersona: null,
+        townhallOpen: false,
         promptText: "",
         tool: "select",
         drawing: emptyDrawing(),
@@ -296,6 +302,7 @@ export const useMapStore = create<MapState>()((set, get) => {
         activeProposal: proposalId,
         panelCollapsed: false,
         focusedPersona: null,
+        townhallOpen: false,
         draft: null,
         selected: null,
         alsoHere: [],
@@ -306,6 +313,8 @@ export const useMapStore = create<MapState>()((set, get) => {
     // A persona picked on the map opens the panel to show its card.
     focusPersona: (focusedPersona) =>
       set((s) => ({ focusedPersona, panelCollapsed: focusedPersona ? false : s.panelCollapsed })),
+
+    setTownhallOpen: (townhallOpen) => set({ townhallOpen, focusedPersona: null }),
 
     setPromptText: (promptText) => set({ promptText }),
 

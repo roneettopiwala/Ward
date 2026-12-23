@@ -41,6 +41,7 @@ export default function PromptBar() {
   const setText = useMapStore((s) => s.setPromptText);
   const setDraft = useMapStore((s) => s.setDraft);
   const drawing = useMapStore((s) => s.tool !== "select");
+  const townhall = useMapStore((s) => s.townhallOpen);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [clarify, setClarify] = useState<{ question: string; prompt: string } | null>(null);
@@ -49,7 +50,7 @@ export default function PromptBar() {
   const mode: Mode | null = draft ? "update" : selected ? "describe" : active ? "refine" : null;
   const fid = draft?.fid ?? selected ?? active?.siteFid;
   const feature = fid ? features[fid] : undefined;
-  if (drawing || !mode || !fid || !feature || (mode === "describe" && selectionStatus === "loading")) return null;
+  if (drawing || townhall || !mode || !fid || !feature || (mode === "describe" && selectionStatus === "loading")) return null;
   // Streets, cycling routes and stops can't be replaced (drawing comes next).
   if (mode === "describe" && !REPLACEABLE.includes(feature.kind)) return null;
 

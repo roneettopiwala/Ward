@@ -44,6 +44,7 @@ import PreviewCard from "./preview-card";
 import PromptBar from "./prompt-bar";
 import ChangesStack from "./changes-stack";
 import ResultsPanel from "./results-panel";
+import TownHall from "./town-hall";
 import SearchBar from "./search-bar";
 import SelectionCard from "./selection-card";
 
@@ -269,6 +270,7 @@ export default function MapView({ initialView, onViewChange }: MapViewProps = {}
           <ProposalLegend />
           <PersonaPins map={map} />
           <ResultsPanel />
+          <TownHall />
           <ChangesStack map={map} />
           <PreviewCard />
           <PromptBar />
