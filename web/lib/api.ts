@@ -1,6 +1,7 @@
 import type {
   BaseFeature,
   CatalogParam,
+  Compromise,
   CatalogType,
   ContextCard,
   DrawRules,
@@ -15,7 +16,11 @@ import type {
   PersonaCard,
   ProCon,
   Proposal,
+  RoomShare,
+  RoomState,
   Sentiment,
+  TownHall,
+  TownHallTurn,
 } from "./types";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -424,4 +429,150 @@ export async function fetchStats(): Promise<Stats> {
   const res = await fetch(`${API_URL}/stats`);
   if (!res.ok) throw new Error(`stats: HTTP ${res.status}`);
   return (await res.json()) as Stats;
+}
+
+// ---------------------------------------------------------------- town halls
+
+type TurnEvent = {
+  round: number;
+  seq: number;
+  kind: "question" | "reply";
+  persona_id: string | null;
+  reply_to: string | null;
+  text: string;
+  room?: Record<string, { stance: number }> | null;
+};
+
+type RoomEvent = {
+  start: RoomShare;
+  now: RoomShare;
+  shifts: {
+    persona_id: string;
+    name: string;
+    start: number;
+    now: number;
+    change: number;
+    reason: string;
+    moved_by: string | null;
+  }[];
+};
+
+type CompromiseEvent = {
+  round: number;
+  points: { text: string; from: number[]; speakers: string[] }[];
+  still_split: string[];
+};
+
+const turn = (t: TurnEvent): TownHallTurn => ({
+  round: t.round,
+  seq: t.seq,
+  kind: t.kind,
+  personaId: t.persona_id,
+  replyTo: t.reply_to,
+  text: t.text,
+  stances: t.room ? Object.fromEntries(Object.entries(t.room).map(([k, v]) => [k, v.stance])) : undefined,
+});
+
+const room = (r: RoomEvent): RoomState => ({
+  start: r.start,
+  now: r.now,
+  shifts: r.shifts.map((s) => ({
+    personaId: s.persona_id,
+    name: s.name,
+    start: s.start,
+    now: s.now,
+    change: s.change,
+    reason: s.reason,
+    movedBy: s.moved_by,
+  })),
+});
+
+const compromise = (c: CompromiseEvent | null): Compromise | null =>
+  c && { round: c.round, points: c.points, stillSplit: c.still_split };
+
+/** Start a town hall for an analyzed proposal; the room is everyone who reacted. */
+export async function createTownHall(proposalServerId: string): Promise<string> {
+  const res = await fetch(`${API_URL}/proposals/${proposalServerId}/townhalls`, { method: "POST" });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return ((await res.json()) as { id: string }).id;
+}
+
+/** A town hall as saved: who's in the room, what was said and where they stand. */
+export async function fetchTownHall(id: string): Promise<TownHall | null> {
+  const res = await fetch(`${API_URL}/townhalls/${id}`);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const t = (await res.json()) as {
+    id: string;
+    seats: {
+      persona_id: string;
+      name: string;
+      tagline: string;
+      start_stance: number;
+      stance: number;
+    }[];
+    turns: TurnEvent[];
+    rounds: number;
+    max_rounds: number;
+    room: RoomEvent;
+    compromise: CompromiseEvent | null;
+  };
+  return {
+    id: t.id,
+    seats: t.seats.map((s) => ({
+      personaId: s.persona_id,
+      name: s.name,
+      tagline: s.tagline,
+      startStance: s.start_stance,
+      stance: s.stance,
+    })),
+    turns: t.turns.map(turn),
+    rounds: t.rounds,
+    maxRounds: t.max_rounds,
+    room: room(t.room),
+    compromise: compromise(t.compromise),
+  };
+}
+
+export type RoundHandlers = {
+  question: (t: TownHallTurn) => void;
+  speaking: (personaId: string) => void;
+  /** A reply, with everyone's stance after hearing it. */
+  turn: (t: TownHallTurn) => void;
+  room: (room: RoomState, compromise: Compromise | null) => void;
+  done: () => void;
+  error: (message: string) => void;
+};
+
+/** Run one round of a town hall over server-sent events. Returns a function that stops following it. */
+export function streamRound(id: string, question: string | null, on: RoundHandlers): () => void {
+  const q = question ? `?question=${encodeURIComponent(question)}` : "";
+  const source = new EventSource(`${API_URL}/townhalls/${id}/round${q}`);
+  const data = <T>(e: Event) => JSON.parse((e as MessageEvent<string>).data) as T;
+  let finished = false;
+  source.addEventListener("question", (e) => on.question(turn(data<TurnEvent>(e))));
+  source.addEventListener("speaking", (e) => on.speaking(data<{ persona_id: string }>(e).persona_id));
+  source.addEventListener("turn", (e) => {
+    on.turn(turn(data<TurnEvent>(e)));
+  });
+  source.addEventListener("room", (e) => {
+    const r = data<{ room: RoomEvent; compromise: CompromiseEvent | null }>(e);
+    on.room(room(r.room), compromise(r.compromise));
+  });
+  source.addEventListener("round_done", () => {
+    finished = true;
+    source.close();
+    on.done();
+  });
+  source.addEventListener("error", (e) => {
+    if (finished) return;
+    finished = true;
+    source.close();
+    const message = e instanceof MessageEvent ? data<{ message: string }>(e).message : null;
+    on.error(message ?? "Lost connection to the API.");
+  });
+  return () => {
+    finished = true;
+    source.close();
+  };
 }

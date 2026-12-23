@@ -199,7 +199,12 @@ export type ContextCard = {
   name: string;
   people: string[];
   developmentsSummary: string;
-  recentDevelopments: { address: string; submitted: string; status: string; summary: string }[];
+  recentDevelopments: {
+    address: string;
+    submitted: string;
+    status: string;
+    summary: string;
+  }[];
   places: string[];
   /** Named places: the largest parks and rapid transit stations. */
   anchors: string[];
@@ -246,4 +251,60 @@ export type Analysis = {
   personas?: PersonaCard[];
   sentiment?: Sentiment;
   error?: string;
+  /** The proposal's town hall on the API, once one is started. */
+  townhallId?: string;
+};
+
+/** Town halls (Phase 11): a moderated debate about one proposal. */
+export type TownHallTurn = {
+  round: number;
+  seq: number;
+  kind: "question" | "reply";
+  personaId: string | null;
+  replyTo: string | null;
+  text: string;
+  /** Everyone's stance right after this reply (the speaker's is the one they spoke from). */
+  stances?: Record<string, number>;
+};
+
+export type TownHallSeat = {
+  personaId: string;
+  name: string;
+  tagline: string;
+  startStance: number;
+  stance: number;
+};
+
+export type RoomShare = { support: number; oppose: number; neutral: number };
+
+export type StanceShift = {
+  personaId: string;
+  name: string;
+  start: number;
+  now: number;
+  change: number;
+  reason: string;
+  movedBy: string | null;
+};
+
+export type RoomState = {
+  start: RoomShare;
+  now: RoomShare;
+  shifts: StanceShift[];
+};
+
+export type Compromise = {
+  round: number;
+  points: { text: string; from: number[]; speakers: string[] }[];
+  stillSplit: string[];
+};
+
+export type TownHall = {
+  id: string;
+  seats: TownHallSeat[];
+  turns: TownHallTurn[];
+  rounds: number;
+  maxRounds: number;
+  room: RoomState;
+  compromise: Compromise | null;
 };

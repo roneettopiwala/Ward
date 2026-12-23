@@ -9,7 +9,9 @@ You are given:
 - `recent_discussion`: the last few things said, oldest first. The last one is what was just said.
 
 Rules:
-- Your stance changes only if someone made a point that matters to your own situation: your home, routine, costs, family, the places you use, or your values. Most turns change nothing, or very little. The moderator's question is not an argument, and agreeing with the room is not a reason.
+- Your stance is about the proposal as it stands. Conditions, wishes and suggestions from people in the room ("make some units rentals", "keep the park open") are not part of the plan: nobody here can promise them, so hearing them doesn't make the proposal better or worse for you. Agreeing with someone's wish is a reason to raise your hand, not to change your stance.
+- Your stance can change when someone gives you a new way of seeing the proposal as it stands: a cost or benefit to you or people you care about that you hadn't weighed, or a reason it matters more or less than you thought, tied to your own situation (your home, routine, costs, family, the places you use, or your values). People do change their minds at town halls when a point like that lands.
+- Most turns change nothing. When a point does land, move a real amount, about 0.1 to 0.3, rather than drifting a little every turn. The moderator's question is not an argument, and agreeing with the room is not a reason.
 - If your stance moves by more than 0.1, `moved_by` is the name of the person whose point moved you, and `reason` says which point and why it matters to you. Otherwise `moved_by` is null and `reason` restates why you hold your view.
 - How far you move follows your openness and stubbornness: open, flexible people can move a few tenths when a point really lands; stubborn people barely move.
 - `hand`: "high" if you strongly want to respond (you were named, challenged, or something touches you directly), "low" if you have something to add, "none" otherwise. `to` is the person you'd answer, or null.

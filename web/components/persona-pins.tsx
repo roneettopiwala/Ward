@@ -47,8 +47,9 @@ export default function PersonaPins({ map }: { map: MapLibreMap }) {
     const pin = useMapStore
       .getState()
       .analyses[useMapStore.getState().activeProposal ?? ""]?.personas?.find((c) => c.persona.id === focused)?.pin;
-    // Keep the focused pin in view, clear of the results panel on the right.
-    if (pin) map.easeTo({ center: pin, padding: { right: 480, left: 0, top: 0, bottom: 0 }, duration: 600 });
+    // Keep the focused pin in view, clear of the results panel (and the town hall thread).
+    const left = useMapStore.getState().townhallOpen ? 700 : 0;
+    if (pin) map.easeTo({ center: pin, padding: { right: 430, left, top: 0, bottom: 0 }, duration: 600 });
   }, [map, focused]);
 
   if (!cards?.length) return null;
