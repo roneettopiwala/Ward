@@ -131,6 +131,7 @@ async def react(
             "site": sheet.site_name,
             "parts_bottom_to_top": [p.model_dump() for p in sheet.parts] or sheet.params,
             "impact_radius_m": sheet.impact_radius_m,
+            **({"commitments": sheet.commitments} if sheet.commitments else {}),
         },
         "how_it_affects_you": impact.bullets,
         "facts": [f"{f.label}: {f.display}" for f in sheet.facts],

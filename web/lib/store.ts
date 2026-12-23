@@ -65,6 +65,8 @@ export type Draft = {
   replacesExisting: boolean;
   /** The proposal this draft changes (Edit or Refine), if any. */
   parentId: string | null;
+  /** Conditions it commits to; unset keeps the parent's. */
+  commitments?: string[];
 };
 
 type MapState = Edits & {
@@ -104,6 +106,7 @@ type MapState = Edits & {
   setPartType: (index: number, type: string, subtype?: string | null) => void;
   addPart: (type: string, subtype?: string | null) => void;
   removePart: (index: number) => void;
+  removeCommitment: (index: number) => void;
   /** Commit the draft as a proposal (a new version when it has a parent); returns it. */
   commitDraft: () => Proposal | null;
   updateAnalysis: (proposalId: string, patch: Partial<Analysis>) => void;
@@ -189,6 +192,14 @@ export const useMapStore = create<MapState>()((set, get) => {
 
     setDraft: (draft) => set({ draft }),
 
+    removeCommitment: (index) =>
+      set((s) => {
+        if (!s.draft) return {};
+        const parent = s.proposals.find((p) => p.id === s.draft?.parentId);
+        const current = s.draft.commitments ?? parent?.commitments ?? [];
+        return { draft: { ...s.draft, commitments: current.filter((_, i) => i !== index) } };
+      }),
+
     editProposal: (proposalId) =>
       set((s) => {
         const p = s.proposals.find((x) => x.id === proposalId);
@@ -201,6 +212,7 @@ export const useMapStore = create<MapState>()((set, get) => {
             assumptions: [],
             replacesExisting: true,
             parentId: p.id,
+            commitments: p.commitments,
           },
         };
       }),
@@ -251,6 +263,7 @@ export const useMapStore = create<MapState>()((set, get) => {
         assumptions: draft.assumptions,
         parentId: parent?.id ?? null,
         version: parent ? parent.version + 1 : 1,
+        commitments: draft.commitments ?? parent?.commitments ?? [],
       };
       set({
         history: [...s.history, snapshot(s)],

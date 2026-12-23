@@ -95,6 +95,8 @@ export default function PromptBar() {
           assumptions: [...(checks?.errors ?? []), ...result.assumptions],
           replacesExisting: result.replacesExisting,
           parentId,
+          // Rewording the preview keeps a variant's commitments.
+          commitments: draft?.commitments,
         });
       }
       setText("");

@@ -90,6 +90,7 @@ async def load(conn: AsyncConnection, proposal_id: uuid.UUID, persona_id: uuid.U
             "site": sheet.site_name,
             "parts_bottom_to_top": [p.model_dump() for p in sheet.parts] or sheet.params,
             "impact_radius_m": sheet.impact_radius_m,
+            **({"commitments": sheet.commitments} if sheet.commitments else {}),
         },
         "your_reaction": {
             "stance": round(row.stance, 2),

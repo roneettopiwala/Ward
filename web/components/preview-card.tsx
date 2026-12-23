@@ -139,6 +139,7 @@ export default function PreviewCard() {
   const addPart = useMapStore((s) => s.addPart);
   const setPartType = useMapStore((s) => s.setPartType);
   const commitDraft = useMapStore((s) => s.commitDraft);
+  const removeCommitment = useMapStore((s) => s.removeCommitment);
   const setPromptText = useMapStore((s) => s.setPromptText);
   // Which picker is open: a part's (its index) or "add" for a new part.
   const [picking, setPicking] = useState<number | "add" | null>(null);
@@ -275,6 +276,31 @@ export default function PreviewCard() {
             </p>
           )}
         </div>
+
+        {(draft.commitments ?? parent?.commitments ?? []).length > 0 && (
+          <div className="mt-5">
+            <Label>Commits to</Label>
+            <ul className="mt-2 flex flex-col gap-1.5 text-xs leading-snug">
+              {(draft.commitments ?? parent?.commitments ?? []).map((c, i) => (
+                <li key={c} className="flex items-start gap-2">
+                  <span className="mt-1.5 size-1 shrink-0 rounded-full bg-accent" />
+                  <span className="flex-1">{c}</span>
+                  <button
+                    type="button"
+                    onClick={() => removeCommitment(i)}
+                    aria-label={`Remove: ${c}`}
+                    className="shrink-0 rounded-control p-0.5 text-fg-subtle hover:bg-surface-raised hover:text-fg"
+                  >
+                    <X className="size-3" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-[11px] text-fg-subtle">
+              People react to these as part of the plan. The fact sheet only measures what&apos;s built.
+            </p>
+          </div>
+        )}
 
         {(draft.assumptions.length > 0 || keepsExisting) && (
           <div className="mt-5">

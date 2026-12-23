@@ -1,9 +1,9 @@
 "use client";
 
-import { ArrowLeft, Pause, Send, SkipForward, X } from "lucide-react";
+import { ArrowLeft, GitBranch, Pause, Send, SkipForward, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import { createTownHall, fetchTownHall, streamRound } from "@/lib/api";
+import { createTownHall, fetchTownHall, makeVariant, streamRound } from "@/lib/api";
 import { useMapStore } from "@/lib/store";
 import type { Compromise, RoomShare, RoomState, TownHall as Hall, TownHallTurn } from "@/lib/types";
 
@@ -300,7 +300,11 @@ function Room({ proposalId, serverId, townhallId }: { proposalId: string; server
         <div className="flex-1 overflow-y-auto p-5 pt-4">
           <Overall room={live(hall)} />
           <Shifts room={live(hall)} speaking={phase.kind === "running" ? phase.speaking : null} onFocus={focus} />
-          <CompromiseCard compromise={hall.compromise} names={names} />
+          <CompromiseCard
+            compromise={hall.compromise}
+            names={names}
+            apply={running ? null : () => applyVariant(proposalId, hall.id)}
+          />
         </div>
       </Shell>
     </>
@@ -499,13 +503,35 @@ function Shifts({
   );
 }
 
+/** Turn the room's compromise into a new version of the proposal, open in the preview card. */
+async function applyVariant(proposalId: string, townhallId: string): Promise<void> {
+  const v = await makeVariant(townhallId);
+  const s = useMapStore.getState();
+  const proposal = s.proposals.find((p) => p.id === proposalId);
+  if (!proposal) throw new Error("The proposal is no longer on the map.");
+  s.setTownhallOpen(false);
+  s.setDraft({
+    fid: proposal.siteFid,
+    parts: v.parts,
+    prompt: v.buildChange,
+    assumptions: [...v.assumptions, ...(v.note ? [v.note] : [])],
+    replacesExisting: true,
+    parentId: proposal.id,
+    commitments: v.commitments,
+  });
+}
+
 function CompromiseCard({
   compromise,
   names,
+  apply,
 }: {
   compromise: Compromise | null;
   names: Map<string, { name: string }>;
+  /** Null while a round is running. */
+  apply: (() => Promise<void>) | null;
 }) {
+  const [state, setState] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null });
   return (
     <section className="mt-6 rounded-panel border border-accent/40 p-4" aria-label="Emerging compromise">
       <Caption>Emerging compromise</Caption>
@@ -534,6 +560,28 @@ function CompromiseCard({
             ))}
           </ul>
         </div>
+      )}
+      {compromise && compromise.points.length > 0 && (
+        <>
+          <button
+            type="button"
+            disabled={!apply || state.busy}
+            onClick={() => {
+              if (!apply) return;
+              setState({ busy: true, error: null });
+              apply().catch((e: Error) => setState({ busy: false, error: e.message }));
+            }}
+            title={
+              apply
+                ? "Preview a new version of the proposal with these changes, then analyze it"
+                : "Wait for the round to finish"
+            }
+            className="mt-4 flex h-9 w-full items-center justify-center gap-2 rounded-control bg-accent text-sm font-semibold text-accent-fg hover:brightness-95 disabled:opacity-40"
+          >
+            <GitBranch className="size-3.5" /> {state.busy ? "Writing the new version…" : "Apply as new version"}
+          </button>
+          {state.error && <p className="mt-2 text-xs text-oppose">{state.error}</p>}
+        </>
       )}
     </section>
   );

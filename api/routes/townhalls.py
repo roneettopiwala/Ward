@@ -41,6 +41,20 @@ async def get_townhall(conn: Conn, townhall_id: uuid.UUID) -> townhall.TownHall:
         raise HTTPException(404, "not_found") from e
 
 
+@router.post("/townhalls/{townhall_id}/variant")
+async def make_variant(conn: Conn, townhall_id: uuid.UUID) -> townhall.Variant:
+    """The proposal revised by the room's latest compromise: new parts and commitments,
+    for the web app to preview and analyze as a new version."""
+    try:
+        return await townhall.variant(conn, townhall_id)
+    except townhall.NotFound as e:
+        raise HTTPException(404, "not_found") from e
+    except townhall.RoundError as e:
+        raise HTTPException(409, str(e)) from e
+    except llm.LLMError as e:
+        raise HTTPException(422, "Couldn't turn the compromise into a variant. Try again.") from e
+
+
 @router.get("/townhalls/{townhall_id}/round")
 async def run_round(
     request: Request, townhall_id: uuid.UUID, question: str | None = None

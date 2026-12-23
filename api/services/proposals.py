@@ -79,9 +79,10 @@ async def create(conn: AsyncConnection, raw: ProposalCreate) -> uuid.UUID:
     new_id = await conn.scalar(
         text(
             """
-            INSERT INTO proposals (type, params, components, replaces, geom, prompt, parent_id)
+            INSERT INTO proposals (type, params, components, replaces, geom, prompt, parent_id,
+                                   commitments)
             VALUES (:type, CAST(:params AS jsonb), CAST(:components AS jsonb), :replaces,
-                    ST_SetSRID(ST_GeomFromGeoJSON(:g), 4326), :prompt, :parent)
+                    ST_SetSRID(ST_GeomFromGeoJSON(:g), 4326), :prompt, :parent, :commitments)
             RETURNING id
             """
         ),
@@ -93,6 +94,7 @@ async def create(conn: AsyncConnection, raw: ProposalCreate) -> uuid.UUID:
             "g": geojson,
             "prompt": proposal.prompt,
             "parent": proposal.parent_id,
+            "commitments": [c.strip() for c in proposal.commitments],
         },
     )
     await conn.commit()
@@ -105,7 +107,7 @@ async def get(conn: AsyncConnection, proposal_id: uuid.UUID) -> StoredProposal |
             text(
                 """
                 SELECT p.id, p.status, p.type, p.params, p.components, p.replaces, p.fact_sheet,
-                       p.context,
+                       p.context, p.commitments,
                        ST_AsGeoJSON(p.geom) AS geometry, pc.pros, pc.cons, pc.model
                 FROM proposals p LEFT JOIN pros_cons pc ON pc.proposal_id = p.id
                 WHERE p.id = :id
@@ -130,6 +132,7 @@ async def get(conn: AsyncConnection, proposal_id: uuid.UUID) -> StoredProposal |
             geometry=json.loads(row.geometry),
             replaces=row.replaces or [],
             components=row.components or [],
+            commitments=row.commitments or [],
         ),
         fact_sheet=FactSheet.model_validate(row.fact_sheet) if row.fact_sheet else None,
         pros_cons=pros_cons,

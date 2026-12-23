@@ -7,9 +7,9 @@ only ever phrases these facts; it never produces numbers of its own.
 import json
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Annotated, Any
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
@@ -57,6 +57,8 @@ class FactSheet(BaseModel):
     impact_radius_m: float
     site_name: str
     facts: list[Fact]
+    commitments: list[str] = []
+    """Conditions the plan commits to beyond what's built (from a town hall)."""
 
     def by_id(self) -> dict[str, Fact]:
         return {f.id: f for f in self.facts}
@@ -72,6 +74,10 @@ class ProposalInput(BaseModel):
     replaces: list[str] = []
     components: list[Part] = []
     """All parts, bottom to top. Empty only for old callers: one part of the default subtype."""
+    commitments: list[Annotated[str, StringConstraints(min_length=3, max_length=200)]] = Field(
+        default=[], max_length=6
+    )
+    """Conditions the plan commits to beyond what's built, e.g. from a town hall."""
 
     def parts(self) -> list[Part]:
         return self.components or [Part(type=self.type, params=self.params)]
@@ -1212,4 +1218,5 @@ async def build_fact_sheet(conn: AsyncConnection, proposal: ProposalInput) -> Fa
         impact_radius_m=stack.impact_radius_m,
         site_name=site_name,
         facts=ctx.facts,
+        commitments=ctx.proposal.commitments,
     )

@@ -26,7 +26,8 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
-from services import llm, personas, reactions, talk
+from services import llm, parse, personas, proposals, reactions, talk
+from services.catalog import Part
 from settings import get_settings
 
 log = logging.getLogger(__name__)
@@ -701,3 +702,95 @@ async def _save(engine: AsyncEngine, townhall_id: uuid.UUID, t: TurnOut, model: 
                 "model": model,
             },
         )
+
+
+# ---------------------------------------------------------------- apply as variant
+
+
+class Variant(BaseModel):
+    """A revised proposal from the room's compromise, ready to preview and analyze."""
+
+    parts: list[Part]
+    commitments: list[str]
+    build_change: str | None
+    """What was asked of the parts, in words; null when only commitments changed."""
+    assumptions: list[str] = []
+    note: str | None = None
+    """Why a build change couldn't be applied, if it couldn't."""
+
+
+class _Commitment(BaseModel):
+    text: str = Field(min_length=3, max_length=200)
+    point: int
+
+
+class _Variant(BaseModel):
+    build_change: str | None = Field(default=None, max_length=300)
+    commitments: list[_Commitment] = Field(default=[], max_length=6)
+
+
+async def variant(conn: AsyncConnection, townhall_id: uuid.UUID) -> Variant:
+    hall = await load(conn, townhall_id)
+    if not hall.compromise or not hall.compromise.points:
+        raise RoundError("The room hasn't agreed on anything yet.")
+    stored = await proposals.get(conn, uuid.UUID(hall.proposal_id))
+    if stored is None:
+        raise NotFound("proposal")
+    parts = stored.proposal.parts()
+    existing = stored.proposal.commitments
+    points = [p.text for p in hall.compromise.points]
+    payload: dict[str, Any] = {
+        "current_proposal": [p.model_dump() for p in parts],
+        "compromise": [{"point": i, "text": t} for i, t in enumerate(points)],
+    }
+    if existing:
+        payload["existing_commitments"] = existing
+    allowed = json.dumps(payload, ensure_ascii=False)
+    allowed_numbers = {float(n.replace(",", "")) for n in talk.NUMBER.findall(allowed)}
+
+    def check(r: _Variant) -> list[str]:
+        found = []
+        for c in r.commitments:
+            if not 0 <= c.point < len(points):
+                found.append(f'"{c.text}": point {c.point} is not a compromise point number')
+            stray = [
+                n
+                for n in talk.NUMBER.findall(c.text)
+                if float(n.replace(",", "")) not in allowed_numbers
+            ]
+            if stray:
+                found.append(f'"{c.text}" uses numbers {stray} that are not in the compromise')
+        return found
+
+    result, _ = await llm.complete_json(
+        system=llm.prompt("townhall_variant"),
+        user=json.dumps(payload, ensure_ascii=False, indent=1),
+        schema=_Variant,
+        check=check,
+        model=get_settings().reaction_model,
+        max_tokens=2000,
+        timeout_s=60,
+    )
+    commitments = list(dict.fromkeys(c.text.strip() for c in result.commitments))[:6]
+    out = Variant(parts=parts, commitments=commitments, build_change=result.build_change)
+    if result.build_change:
+        try:
+            parsed = await parse.parse(
+                parse.ParseRequest(
+                    prompt=result.build_change[:500],
+                    geometry_type=stored.proposal.geometry.get("type", "Polygon"),
+                    current=parts,
+                )
+            )
+        except llm.LLMError:
+            parsed = None
+        if parsed and parsed.parts:
+            out.parts = parsed.parts
+            out.assumptions = parsed.assumptions
+        else:
+            out.note = (
+                parsed.clarification
+                if parsed and parsed.clarification
+                else "Couldn't apply the building change; edit the parts to add it."
+            )
+    return out

@@ -676,6 +676,16 @@ export default function ResultsPanel() {
 
         {tab === "summary" && (
           <>
+            {proposal.commitments && proposal.commitments.length > 0 && (
+              <section className="mt-5 rounded-control border border-border p-3" aria-label="Commitments">
+                <Label>Commits to · from the town hall</Label>
+                <ul className="mt-2 flex list-disc flex-col gap-1 pl-4 text-xs leading-snug">
+                  {proposal.commitments.map((c) => (
+                    <li key={c}>{c}</li>
+                  ))}
+                </ul>
+              </section>
+            )}
             {pros && cons ? (
               <>
                 <Points kind="pro" points={pros} facts={facts} />

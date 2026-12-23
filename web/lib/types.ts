@@ -96,6 +96,8 @@ export type Proposal = {
   /** The version this one changes, and its number (1 for a first proposal). */
   parentId: string | null;
   version: number;
+  /** Conditions this version commits to beyond what's built (from a town hall). */
+  commitments?: string[];
 };
 
 /** A buildable type from the catalog (api/catalog/*.yaml). */

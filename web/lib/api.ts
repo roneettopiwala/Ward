@@ -269,6 +269,7 @@ export async function createProposal(p: Proposal, parentServerId?: string): Prom
       replaces: p.replaces,
       prompt: p.prompt,
       parent_id: parentServerId ?? null,
+      commitments: p.commitments ?? [],
     }),
   });
   if (!res.ok) {
@@ -575,4 +576,31 @@ export function streamRound(id: string, question: string | null, on: RoundHandle
     finished = true;
     source.close();
   };
+}
+
+export type Variant = {
+  parts: Part[];
+  commitments: string[];
+  /** The building change asked for, in words; null when only commitments changed. */
+  buildChange: string | null;
+  assumptions: string[];
+  /** Why the building change couldn't be applied, if it couldn't. */
+  note: string | null;
+};
+
+/** The proposal revised by the town hall's latest compromise, to preview as a new version. */
+export async function makeVariant(townhallId: string): Promise<Variant> {
+  const res = await fetch(`${API_URL}/townhalls/${townhallId}/variant`, { method: "POST" });
+  if (!res.ok) {
+    const detail = ((await res.json().catch(() => ({}))) as { detail?: unknown }).detail;
+    throw new Error(typeof detail === "string" ? detail : `HTTP ${res.status}`);
+  }
+  const v = (await res.json()) as {
+    parts: Part[];
+    commitments: string[];
+    build_change: string | null;
+    assumptions: string[];
+    note: string | null;
+  };
+  return { parts: v.parts, commitments: v.commitments, buildChange: v.build_change, assumptions: v.assumptions, note: v.note };
 }

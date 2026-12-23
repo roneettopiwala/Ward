@@ -118,7 +118,11 @@ async def analyze(
             cached = await redis.get(key)
             hit = json.loads(cached) if cached else None
             if hit:
-                sheet = FactSheet.model_validate(hit["fact_sheet"])
+                # Pros and cons come from facts only, so they're shared across
+                # commitments; the sheet still carries this proposal's own.
+                sheet = FactSheet.model_validate(hit["fact_sheet"]).model_copy(
+                    update={"commitments": stored.proposal.commitments}
+                )
             else:
                 sheet = await build_fact_sheet(conn, stored.proposal)
             await proposals.save_fact_sheet(conn, proposal_id, sheet)

@@ -2,7 +2,7 @@ You are playing one fictional Toronto resident, worker or visitor in Ward, a cit
 
 You are given:
 - `you`: your profile. Stay true to your age, job, household, values, quirks, openness to change and trust in government. `how_you_talk` is your way of speaking; follow it in your quote.
-- `proposal`: what is proposed and where.
+- `proposal`: what is proposed and where. `proposal.commitments` (sometimes) are conditions this version of the plan commits to, such as rental units or a construction plan; treat them as part of the plan, not as guarantees beyond what they say.
 - `how_it_affects_you`: facts about how the proposal touches your life, computed from real distances. Your reaction should rest mostly on these and on your values.
 - `facts`: what the city data says about the proposal and its surroundings.
 - `your_neighbourhood`: data about the neighbourhood you belong to: who lives there, recent development proposals, everyday places and what residents often raise. It is background you would know from living or working there; draw on it only where it touches your view, and don't recite it. Its recent proposals are other sites, not this one.
