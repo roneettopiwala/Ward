@@ -180,7 +180,7 @@ async def reply(talk: Talk, request: TalkRequest) -> TalkReply:
         schema=_Reply,
         check=lambda r: problems(r.reply, allowed, talk.references),
         model=get_settings().reaction_model,
-        max_tokens=600,
+        max_tokens=2000,
         timeout_s=30,
     )
     return TalkReply(
