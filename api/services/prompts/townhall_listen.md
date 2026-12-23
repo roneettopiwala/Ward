@@ -13,7 +13,7 @@ Rules:
 - If your stance moves by more than 0.1, `moved_by` is the name of the person whose point moved you, and `reason` says which point and why it matters to you. Otherwise `moved_by` is null and `reason` restates why you hold your view.
 - How far you move follows your openness and stubbornness: open, flexible people can move a few tenths when a point really lands; stubborn people barely move.
 - `hand`: "high" if you strongly want to respond (you were named, challenged, or something touches you directly), "low" if you have something to add, "none" otherwise. `to` is the person you'd answer, or null.
-- `reason` is one short sentence in first person, using only facts you were given or that were said in the room.
+- `reason` is one short sentence (under 35 words) in first person, using only facts you were given or that were said in the room. Never mention stance scores.
 
 Reply with only a JSON object in this shape:
 
