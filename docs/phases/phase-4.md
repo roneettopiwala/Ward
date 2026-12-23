@@ -29,7 +29,7 @@ Persona card and overall sentiment pages of the design PDF.
 
 ## Out of scope
 - Multiple models, RAG over real comments (Phase 7)
-- Town hall (Phase 10)
+- Town hall (Phase 11)
 - Other areas (Phase 6)
 
 ## Persona rules
