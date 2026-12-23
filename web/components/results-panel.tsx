@@ -1,6 +1,6 @@
 "use client";
 
-import { MapPin, Minus, PanelRightClose, Pencil, Plus, X } from "lucide-react";
+import { MapPin, Mic, Minus, PanelRightClose, Pencil, Plus, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { analyzeProposal } from "@/lib/analysis";
@@ -9,6 +9,7 @@ import { useMapStore } from "@/lib/store";
 import { catalogMap, stackLabel, stackSummary } from "@/lib/parts";
 import type { Analysis, ContextCard, Fact, PersonaCard, ProCon, Sentiment, Stance } from "@/lib/types";
 
+import PersonaCall from "./persona-call";
 import { km } from "./persona-pins";
 
 const percent = (share: number) => `${Math.round(share * 100)}%`;
@@ -202,7 +203,20 @@ function initials(name: string) {
     .toUpperCase();
 }
 
-function Card({ card, focused, onPin }: { card: PersonaCard; focused: boolean; onPin: () => void }) {
+/** Talking with a persona: possible once the analysis is saved; one call at a time. */
+type TalkProps = { proposalId: string | null; active: boolean; onStart: () => void; onClose: () => void };
+
+function Card({
+  card,
+  focused,
+  onPin,
+  talk,
+}: {
+  card: PersonaCard;
+  focused: boolean;
+  onPin: () => void;
+  talk: TalkProps;
+}) {
   const ref = useRef<HTMLLIElement>(null);
   const stance = STANCE[card.stanceLabel];
   useEffect(() => {
@@ -262,16 +276,37 @@ function Card({ card, focused, onPin }: { card: PersonaCard; focused: boolean; o
             Based on · {card.persona.basedOn}
           </p>
         )}
-        <button
-          type="button"
-          onClick={onPin}
-          aria-label={`Show ${card.persona.name} on the map (${km(card.distanceM)} from the site)`}
-          title={`${km(card.distanceM)} from the site`}
-          className="shrink-0 rounded-control border border-border p-2 text-fg-muted hover:bg-surface-raised hover:text-fg"
-        >
-          <MapPin className="size-3.5" />
-        </button>
+        <div className="flex shrink-0 gap-1.5">
+          {talk.proposalId && !talk.active && (
+            <button
+              type="button"
+              onClick={talk.onStart}
+              aria-label={`Talk with ${card.persona.name}`}
+              title={`Talk with ${card.persona.name.split(" ")[0]} about this proposal`}
+              className="flex items-center gap-1.5 rounded-control border border-border px-2.5 py-1.5 text-xs text-fg-muted hover:border-accent hover:text-fg"
+            >
+              <Mic className="size-3.5" /> Talk
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onPin}
+            aria-label={`Show ${card.persona.name} on the map (${km(card.distanceM)} from the site)`}
+            title={`${km(card.distanceM)} from the site`}
+            className="rounded-control border border-border p-2 text-fg-muted hover:bg-surface-raised hover:text-fg"
+          >
+            <MapPin className="size-3.5" />
+          </button>
+        </div>
       </div>
+      {talk.active && talk.proposalId && (
+        <PersonaCall
+          proposalId={talk.proposalId}
+          personaId={card.persona.id}
+          name={card.persona.name}
+          onClose={talk.onClose}
+        />
+      )}
     </li>
   );
 }
@@ -281,6 +316,9 @@ function Personas({ analysis, working }: { analysis: Analysis; working: boolean 
   const focused = useMapStore((s) => s.focusedPersona);
   const focus = useMapStore((s) => s.focusPersona);
   const [filter, setFilter] = useState<Filter>("all");
+  const [calling, setCalling] = useState<string | null>(null);
+  // Calls use the saved analysis, so only once it's finished.
+  const proposalId = analysis.status === "done" ? (analysis.serverId ?? null) : null;
   const count = (s: Stance) => cards.filter((c) => c.stanceLabel === s).length;
   // Most affected first: the people closest to the site.
   const shown = cards
@@ -314,6 +352,15 @@ function Personas({ analysis, working }: { analysis: Analysis; working: boolean 
             card={c}
             focused={c.persona.id === focused}
             onPin={() => focus(c.persona.id)}
+            talk={{
+              proposalId,
+              active: calling === c.persona.id,
+              onStart: () => {
+                setCalling(c.persona.id);
+                focus(c.persona.id);
+              },
+              onClose: () => setCalling(null),
+            }}
           />
         ))}
       </ul>
