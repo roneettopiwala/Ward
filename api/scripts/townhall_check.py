@@ -54,6 +54,7 @@ async def main(proposal: uuid.UUID | None) -> int:
     replies = named = 0
     shifts: list[tuple[str, str, float]] = []
     last: dict[str, float] = dict(start)
+    compromises: list[dict] = []
     for n, question in enumerate(QUESTIONS, 1):
         if question is None:
             print(f"\n== Round {n} · no question, the room debates on its own")
@@ -61,6 +62,16 @@ async def main(proposal: uuid.UUID | None) -> int:
             data = e["data"]
             if e["event"] == "question":
                 print(f"\n== Round {data['round']} · Moderator: {data['text']}")
+            elif e["event"] == "room":
+                share = data["room"]["now"]
+                print(f"\n  -- room: {share['support']:.0%} support, {share['oppose']:.0%} oppose")
+                c = data["compromise"] or {"points": [], "still_split": []}
+                for p in c["points"]:
+                    who = ", ".join(names[x] for x in p["speakers"])
+                    print(f"  -- could agree: {p['text']}  ({who}; turns {p['from']})")
+                for split in c["still_split"]:
+                    print(f"  -- still split: {split}")
+                compromises.append(c)
             elif e["event"] == "turn":
                 replies += 1
                 who = names[data["persona_id"]]
@@ -89,6 +100,8 @@ async def main(proposal: uuid.UUID | None) -> int:
         problems.append("no one replied to anyone by name")
     if not shifts:
         problems.append("no one shifted for a named reason")
+    if not compromises:
+        problems.append("no room summary was written")
     if spread[1] < MIN_SPREAD_KEPT * spread[0]:
         problems.append("the room's views collapsed together (herding)")
     await engine.dispose()

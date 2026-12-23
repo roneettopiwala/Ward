@@ -91,6 +91,49 @@ class TurnOut(BaseModel):
     room: dict[str, RoomEntry] | None = None
 
 
+class Share(BaseModel):
+    support: float
+    oppose: float
+    neutral: float
+
+
+class Shift(BaseModel):
+    persona_id: str
+    name: str
+    start: float
+    now: float
+    change: float
+    reason: str
+    """Why they stand where they do now."""
+    moved_by: str | None = None
+    """Persona id of whoever moved them most recently."""
+
+
+class RoomState(BaseModel):
+    """Where the room stands, computed in code from the saved stances."""
+
+    start: Share
+    now: Share
+    shifts: list[Shift]
+    """Everyone, biggest change first."""
+
+
+class Point(BaseModel):
+    text: str = Field(min_length=3, max_length=200)
+    from_: list[int] = Field(alias="from", min_length=1)
+    """Turn seqs it comes from."""
+    speakers: list[str] = []
+    """Persona ids behind it, filled in code."""
+
+    model_config = {"populate_by_name": True, "serialize_by_alias": True}
+
+
+class Compromise(BaseModel):
+    round: int = 0
+    points: list[Point] = Field(default=[], max_length=4)
+    still_split: list[str] = Field(default=[], max_length=3)
+
+
 class TownHall(BaseModel):
     id: str
     proposal_id: str
@@ -98,6 +141,8 @@ class TownHall(BaseModel):
     turns: list[TurnOut]
     rounds: int
     max_rounds: int = MAX_ROUNDS
+    room: RoomState
+    compromise: Compromise | None = None
 
 
 async def create(conn: AsyncConnection, proposal_id: uuid.UUID) -> uuid.UUID:
@@ -178,12 +223,61 @@ async def load(conn: AsyncConnection, townhall_id: uuid.UUID) -> TownHall:
                 reason=now.reason if now else "; ".join(r.reasons or []),
             )
         )
+    saved = (
+        await conn.execute(
+            text(
+                "SELECT round, compromise FROM townhall_rounds WHERE townhall_id = :id "
+                "ORDER BY round DESC LIMIT 1"
+            ),
+            {"id": townhall_id},
+        )
+    ).one_or_none()
     return TownHall(
         id=str(townhall_id),
         proposal_id=str(head.proposal_id),
         seats=seats,
         turns=turns,
         rounds=max((t.round for t in turns), default=0),
+        room=room_state(seats, turns),
+        compromise=Compromise.model_validate({**saved.compromise, "round": saved.round})
+        if saved
+        else None,
+    )
+
+
+def _share(stances: list[float]) -> Share:
+    n = max(1, len(stances))
+    labels = [reactions.stance_label(x) for x in stances]
+    return Share(
+        support=round(labels.count("supports") / n, 3),
+        oppose=round(labels.count("opposes") / n, 3),
+        neutral=round(labels.count("neutral") / n, 3),
+    )
+
+
+def room_state(seats: list[Seat], turns: list[TurnOut]) -> RoomState:
+    moved_by: dict[str, str] = {}
+    for t in turns:
+        for pid, entry in (t.room or {}).items():
+            if entry.moved_by:
+                moved_by[pid] = entry.moved_by
+    shifts = [
+        Shift(
+            persona_id=s.persona_id,
+            name=s.name,
+            start=s.start_stance,
+            now=s.stance,
+            change=round(s.stance - s.start_stance, 3),
+            reason=s.reason,
+            moved_by=moved_by.get(s.persona_id),
+        )
+        for s in seats
+    ]
+    shifts.sort(key=lambda x: -abs(x.change))
+    return RoomState(
+        start=_share([s.start_stance for s in seats]),
+        now=_share([s.stance for s in seats]),
+        shifts=shifts,
     )
 
 
@@ -409,7 +503,7 @@ class Room:
 async def run_round(
     engine: AsyncEngine, townhall_id: uuid.UUID, question: str | None
 ) -> AsyncIterator[dict[str, Any]]:
-    """Run one round, yielding events: question, speaking, turn, round_done."""
+    """Run one round, yielding events: question, speaking, turn, room, round_done."""
     async with engine.connect() as conn:
         hall = await load(conn, townhall_id)
         if hall.rounds >= MAX_ROUNDS:
@@ -461,7 +555,105 @@ async def run_round(
         named = turn.reply_to
         yield {"event": "turn", "data": turn.model_dump()}
 
+    async with engine.connect() as conn:
+        hall = await load(conn, townhall_id)
+    try:
+        compromise = await find_compromise(room, hall, round_)
+        await _save_compromise(engine, townhall_id, compromise)
+        hall.compromise = compromise
+    except llm.LLMError:
+        log.warning("town hall: no compromise summary for round %d", round_)
+    yield {
+        "event": "room",
+        "data": {
+            "room": hall.room.model_dump(),
+            "compromise": hall.compromise.model_dump() if hall.compromise else None,
+        },
+    }
     yield {"event": "round_done", "data": {"round": round_}}
+
+
+class _Compromise(BaseModel):
+    points: list[Point] = Field(default=[], max_length=4)
+    still_split: list[str] = Field(default=[], max_length=3)
+
+
+async def find_compromise(room: Room, hall: TownHall, round_: int) -> Compromise:
+    """What the room could agree on: each point traced to turns by 2+ speakers."""
+    replies = {t.seq: t for t in room.turns if t.kind == "reply"}
+    thread = [
+        {
+            "seq": t.seq,
+            "speaker": "Moderator" if t.kind == "question" else room.name(t.persona_id),
+            **({"replying_to": room.name(t.reply_to)} if t.reply_to else {}),
+            "text": t.text,
+        }
+        for t in room.turns
+    ]
+    any_ctx = next(iter(room.contexts.values()))
+    payload: dict[str, Any] = {
+        "proposal": any_ctx.payload.get("proposal"),
+        "room": [
+            {"name": s.name, "stance": round(s.stance, 2), "why": s.reason}
+            for s in room.seats.values()
+        ],
+        "thread": thread,
+    }
+    if hall.compromise:
+        payload["previous"] = hall.compromise.model_dump(exclude={"round"})
+    said = " ".join(t.text for t in room.turns)
+    allowed = {float(n.replace(",", "")) for n in talk.NUMBER.findall(said)}
+
+    def check(r: _Compromise) -> list[str]:
+        found = []
+        for p in r.points:
+            bad = [n for n in p.from_ if n not in replies]
+            if bad:
+                found.append(f'"{p.text}": from {bad} are not seq numbers of replies in thread')
+                continue
+            if len({replies[n].persona_id for n in p.from_}) < 2:
+                found.append(
+                    f'"{p.text}" comes from only one speaker; a point needs two or more, '
+                    "or leave it out"
+                )
+            stray = [
+                n for n in talk.NUMBER.findall(p.text) if float(n.replace(",", "")) not in allowed
+            ]
+            if stray:
+                found.append(f'"{p.text}" uses numbers {stray} nobody said; leave them out')
+        return found
+
+    result, _ = await llm.complete_json(
+        system=llm.prompt("townhall_compromise"),
+        user=json.dumps(payload, ensure_ascii=False, indent=1),
+        schema=_Compromise,
+        check=check,
+        model=get_settings().reaction_model,
+        max_tokens=2000,
+        timeout_s=60,
+    )
+    for p in result.points:
+        p.speakers = list(dict.fromkeys(replies[n].persona_id for n in p.from_))
+    return Compromise(round=round_, points=result.points, still_split=result.still_split)
+
+
+async def _save_compromise(engine: AsyncEngine, townhall_id: uuid.UUID, c: Compromise) -> None:
+    async with engine.begin() as conn:
+        await conn.execute(
+            text(
+                """
+                INSERT INTO townhall_rounds (townhall_id, round, compromise, model)
+                VALUES (:th, :round, CAST(:c AS jsonb), :model)
+                ON CONFLICT (townhall_id, round) DO UPDATE SET compromise = excluded.compromise
+                """
+            ),
+            {
+                "th": townhall_id,
+                "round": c.round,
+                "c": json.dumps(c.model_dump(exclude={"round"})),
+                "model": get_settings().reaction_model,
+            },
+        )
 
 
 def _exchange(replies: list[TurnOut], a: str | None, b: str | None) -> int:
