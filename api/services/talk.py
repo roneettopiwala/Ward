@@ -24,8 +24,8 @@ from settings import get_settings
 MAX_TURNS = 30
 """Turns of history sent with a message; a call that runs longer drops the oldest."""
 MAX_SENTENCES = 3
-MAX_WORDS = 60
-"""A little above the prompt's 45, so only clear overruns are retried."""
+MAX_WORDS = 48
+"""A little above the prompt's 35, so only clear overruns are retried."""
 
 
 class Turn(BaseModel):
@@ -150,7 +150,7 @@ def problems(reply: str, allowed_text: str, references: list[retrieval.Reference
     if sentences > MAX_SENTENCES:
         found.append(f"the reply has {sentences} sentences; use at most {MAX_SENTENCES}")
     if len(reply.split()) > MAX_WORDS:
-        found.append("the reply is too long to say in one turn; keep it under 45 words")
+        found.append("the reply is too long to say in one turn; keep it under 35 words, one point")
     if run := retrieval.copied(reply, references):
         found.append(
             f'the reply repeats "{run}" from what_neighbours_have_said; use your own words'

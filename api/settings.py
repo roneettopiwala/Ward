@@ -17,6 +17,10 @@ class Settings(BaseSettings):
     parse_model: str = "anthropic/claude-haiku-5-5"
     # Every persona reaction, one model for everyone (called in parallel).
     reaction_model: str = "anthropic/claude-sonnet-5-5"
+    # Talking with personas: ElevenLabs speech-to-text and text-to-speech.
+    elevenlabs_api_key: str = ""
+    stt_model: str = "scribe_v2_realtime"
+    tts_model: str = "eleven_flash_v2_5"
 
 
 @lru_cache

@@ -1,20 +1,26 @@
+import contextlib
 import json
 import logging
+import time
 import uuid
 from collections.abc import AsyncIterator
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel
 from sse_starlette import EventSourceResponse
 
 from routes.features import Conn
-from services import llm, parse, proposals, talk
+from services import call, llm, parse, proposals, speech, talk
 from services.analysis import analyze
 from services.catalog import TypeDef, catalog
+from settings import get_settings
 
 log = logging.getLogger(__name__)
 
 router = APIRouter(tags=["proposals"])
+
+CALLS_PER_HOUR = 20
+"""Voice calls one address can start in an hour (speech is billed by the minute)."""
 
 
 class ProposalCreated(BaseModel):
@@ -90,3 +96,41 @@ async def talk_to_persona(
         # As with parsing: answer cleanly so the browser shows a message.
         log.exception("persona talk failed")
         raise HTTPException(503, llm.friendly_error(e)) from e
+
+
+@router.websocket("/proposals/{proposal_id}/personas/{persona_id}/voice")
+async def voice_call(ws: WebSocket, proposal_id: uuid.UUID, persona_id: uuid.UUID) -> None:
+    """A voice call with a persona about a proposal they reacted to (see services/call.py)."""
+    # Browsers don't apply CORS to WebSockets, and calls cost money: only our own pages.
+    if ws.headers.get("origin") not in get_settings().cors_origins:
+        await ws.close(code=1008, reason="origin not allowed")
+        return
+    await ws.accept()
+
+    async def refuse(message: str) -> None:
+        await ws.send_json({"type": "error", "message": message})
+        await ws.send_json({"type": "ended", "reason": "refused"})
+        await ws.close()
+
+    caller = ws.client.host if ws.client else "unknown"
+    key = f"voice-calls:{caller}:{int(time.time() // 3600)}"
+    calls = await ws.app.state.redis.incr(key)
+    await ws.app.state.redis.expire(key, 3600)
+    if calls > CALLS_PER_HOUR:
+        await refuse(f"That's {CALLS_PER_HOUR} calls this hour. Try again later.")
+        return
+    try:
+        async with ws.app.state.engine.connect() as conn:
+            context = await talk.load(conn, proposal_id, persona_id)
+    except talk.NotFound:
+        await refuse("This persona didn't react to this proposal.")
+        return
+    try:
+        await call.Call(ws, context).run()
+    except speech.SpeechError as e:
+        log.warning("voice call failed: %s", e)
+        await refuse("The voice service isn't available right now. Try again in a moment.")
+    except WebSocketDisconnect:
+        pass
+    with contextlib.suppress(RuntimeError):
+        await ws.close()
