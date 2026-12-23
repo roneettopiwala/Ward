@@ -8,7 +8,7 @@ from pydantic import BaseModel
 from sse_starlette import EventSourceResponse
 
 from routes.features import Conn
-from services import llm, parse, proposals
+from services import llm, parse, proposals, talk
 from services.analysis import analyze
 from services.catalog import TypeDef, catalog
 
@@ -71,3 +71,22 @@ async def proposal_events(request: Request, proposal_id: uuid.UUID) -> EventSour
             yield {"event": e.event, "data": json.dumps(e.data)}
 
     return EventSourceResponse(stream())
+
+
+@router.post("/proposals/{proposal_id}/personas/{persona_id}/talk")
+async def talk_to_persona(
+    conn: Conn, proposal_id: uuid.UUID, persona_id: uuid.UUID, body: talk.TalkRequest
+) -> talk.TalkReply:
+    """A persona's spoken-style reply in a conversation about a proposal they reacted to."""
+    try:
+        context = await talk.load(conn, proposal_id, persona_id)
+    except talk.NotFound as e:
+        raise HTTPException(404, f"{e}_not_found") from e
+    try:
+        return await talk.reply(context, body)
+    except llm.LLMError as e:
+        raise HTTPException(422, "The persona couldn't answer that. Try again.") from e
+    except Exception as e:
+        # As with parsing: answer cleanly so the browser shows a message.
+        log.exception("persona talk failed")
+        raise HTTPException(503, llm.friendly_error(e)) from e
