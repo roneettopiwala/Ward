@@ -23,6 +23,7 @@ long quiet spell, since both speech services bill by time.
 import asyncio
 import contextlib
 import logging
+import re
 import time
 from typing import Any
 
@@ -37,6 +38,10 @@ QUIET_END_S = 60
 """End the call after this long with no one speaking."""
 PLAYBACK_SLACK_S = 0.3
 """Browser buffering on top of the audio's own length."""
+ECHO_SHARE = 0.7
+"""Share of heard words that are the persona's own for it to count as echo."""
+ECHO_AFTER_S = 2.0
+"""Transcripts lag the audio: echo can still arrive this long after the reply ends."""
 INTERRUPT_WORDS = 2
 """Words the caller must say over the persona to cut it off (ignores coughs and echo)."""
 
@@ -51,6 +56,9 @@ class Call:
         self.speaking: asyncio.Task | None = None
         self.last_activity = time.monotonic()
         self.ended: str | None = None
+        self.said = ""
+        """The persona's latest reply, to recognise it coming back through the mic."""
+        self.said_until = 0.0
 
     async def send(self, kind: str, **data: Any) -> None:
         with contextlib.suppress(RuntimeError, WebSocketDisconnect):
@@ -93,6 +101,8 @@ class Call:
         async for kind, text in stt.events():
             text = text.strip()
             if not text:
+                continue
+            if self._echo(text):
                 continue
             self.last_activity = time.monotonic()
             if kind == "partial":
@@ -138,6 +148,7 @@ class Call:
         than it plays, and the persona is still talking (so can be cut off) until the
         browser has played it all."""
         await self.send("reply", text=text)
+        self.said = text
         started: float | None = None
         samples = 0
         async for pcm in speech.speak(text, self.voice):
@@ -149,6 +160,15 @@ class Call:
             await asyncio.sleep(max(0.0, plays_until - time.monotonic()))
         await self.send("reply_done")
         self.last_activity = time.monotonic()
+        self.said_until = self.last_activity + ECHO_AFTER_S
+
+    def _echo(self, heard: str) -> bool:
+        """Whether the mic picked up the persona's own voice (speakers, no headphones):
+        mostly its words, while it's talking or just after."""
+        if not self._is_speaking() and time.monotonic() > self.said_until:
+            return False
+        words = _words(heard)
+        return bool(words) and len(words & _words(self.said)) / len(words) >= ECHO_SHARE
 
     def _is_speaking(self) -> bool:
         return self.speaking is not None and not self.speaking.done()
@@ -170,3 +190,7 @@ class Call:
             if not self._is_speaking() and now - self.last_activity > QUIET_END_S:
                 self.ended = "quiet"
                 return
+
+
+def _words(text: str) -> set[str]:
+    return set(re.findall(r"[a-z0-9']+", text.lower()))
