@@ -15,7 +15,7 @@ Etobicoke, York and East York).
 
 ## Screenshots
 
-**Describe a building ** Ward turns it into a proposal you
+**Describe a building** Ward turns it into a proposal you
 can adjust before running it.
 
 ![A condo tower proposal on King St W](docs/screenshots/preview.png)
